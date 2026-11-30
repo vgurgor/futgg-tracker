@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "FUT Tracker - EA kaynak modu",
+  "version": "0.3.0",
+  "description": "futgg-tracker için: açık EA Web App sekmesinde pazarı arar ve sonucu kendi sunucuna gönderir. Sadece okur; satın alma yok. EA kurallarına aykırıdır, ban riski sana aittir.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "FUT Tracker kaynak modu - ayarlar"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.ea.com/ea-sports-fc/ultimate-team/web-app/*",
+        "https://www.ea.com/*/ea-sports-fc/ultimate-team/web-app/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.ea.com/ea-sports-fc/ultimate-team/web-app/*",
+        "https://www.ea.com/*/ea-sports-fc/ultimate-team/web-app/*"
+      ],
+      "js": [
+        "agent.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

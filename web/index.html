@@ -1,0 +1,1742 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FUT Price Tracker</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f4f1; --surface: #ffffff; --surface-2: #f1f0ec; --surface-3: #e8e7e1;
+  --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e6e5df; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
+  --s1: #2a78d6; --s2: #eb6834; --accent: #2a78d6; --accent-soft: rgba(42,120,214,.12);
+  --good: #0ca30c; --good-ink: #006300; --warn: #fab219; --serious: #c2571f; --crit: #d03b3b;
+  --hover: rgba(11,11,11,0.04); --shadow: 0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.06);
+  --drawer-shadow: -12px 0 40px rgba(0,0,0,.18); --scrim: rgba(10,10,10,.38);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0c0c0d; --surface: #17171a; --surface-2: #1f1f23; --surface-3: #2a2a2f;
+    --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8b8a85;
+    --grid: #26262a; --axis: #3a3a3f; --border: rgba(255,255,255,0.09);
+    --s1: #4a94ee; --s2: #e8703c; --accent: #4a94ee; --accent-soft: rgba(74,148,238,.16);
+    --good-ink: #2fc46a; --good: #2fc46a; --serious: #f0935f; --crit: #ef6461;
+    --hover: rgba(255,255,255,0.05); --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    --drawer-shadow: -12px 0 40px rgba(0,0,0,.6); --scrim: rgba(0,0,0,.55);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0c0c0d; --surface: #17171a; --surface-2: #1f1f23; --surface-3: #2a2a2f;
+  --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8b8a85;
+  --grid: #26262a; --axis: #3a3a3f; --border: rgba(255,255,255,0.09);
+  --s1: #4a94ee; --s2: #e8703c; --accent: #4a94ee; --accent-soft: rgba(74,148,238,.16);
+  --good-ink: #2fc46a; --good: #2fc46a; --serious: #f0935f; --crit: #ef6461;
+  --hover: rgba(255,255,255,0.05); --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  --drawer-shadow: -12px 0 40px rgba(0,0,0,.6); --scrim: rgba(0,0,0,.55);
+}
+* { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+body.locked { overflow: hidden; }
+.app { max-width: 1480px; margin: 0 auto; padding: 0 16px 56px; }
+
+/* ---------- Genel öğeler ---------- */
+button, select, input { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 12px; transition: background .15s, border-color .15s, box-shadow .15s, transform .1s; }
+button { cursor: pointer; }
+button:hover { background: var(--hover); }
+button:active { transform: translateY(1px); }
+button.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+button.primary:hover { filter: brightness(1.08); background: var(--accent); }
+button.ghost { background: transparent; }
+button:disabled { opacity: .55; cursor: default; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.mini { padding: 2px 8px; font-size: 12px; border-radius: 6px; }
+a { color: var(--accent); }
+.good { color: var(--good-ink); } .bad { color: var(--crit); } .mut { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+.cnt { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--surface-3);
+  color: var(--ink-2); font-size: 11px; font-weight: 600; text-align: center; line-height: 18px; }
+.cnt:empty { display: none; }
+.tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 4px; background: var(--surface-2); color: var(--ink-2); margin-right: 4px; }
+.tag.flag { color: var(--serious); margin: 2px 0 0 4px; }
+.tag.hot { color: var(--crit); }
+.rl { display: block; color: var(--muted); font-size: 11px; }
+.msg { font-size: 12px; }
+.cfgerr { border: 1px solid var(--crit); color: var(--crit); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; font-weight: 600; }
+
+/* ---------- Üst bar ---------- */
+header.top { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  padding: 12px 0; margin-bottom: 14px; background: color-mix(in srgb, var(--page) 86%, transparent); backdrop-filter: blur(10px); }
+.brand { display: flex; gap: 12px; align-items: center; }
+.logo { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px;
+  background: linear-gradient(135deg, var(--accent), #7b5cf0); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 40%, transparent); }
+h1 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
+.sub { color: var(--muted); font-size: 12px; }
+.controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.coll { font-size: 12px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
+.coll .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.coll .dot.on { background: var(--good); animation: pulse 2s infinite; }
+.coll .dot.warn { background: var(--warn); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 60%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 5px 10px; font-size: 12px; }
+.seg button[aria-pressed="true"] { background: var(--surface-3); font-weight: 700; }
+
+/* ---------- Karolar ---------- */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow);
+  position: relative; overflow: hidden; animation: rise .4s both; }
+.tile::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--tile, var(--border)); }
+.tile.t-good { --tile: var(--good); } .tile.t-accent { --tile: var(--accent); } .tile.t-warn { --tile: var(--warn); } .tile.t-crit { --tile: var(--crit); }
+.tile[data-go] { cursor: pointer; } .tile[data-go]:hover { border-color: var(--accent); }
+.tile .k { color: var(--ink-2); font-size: 12px; }
+.tile .v { font-size: 26px; font-weight: 700; margin-top: 2px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tile .h { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .v.pop { animation: pop .5s; }
+@keyframes pop { 30% { transform: scale(1.08); color: var(--accent); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.tiles .tile:nth-child(2) { animation-delay: .04s; } .tiles .tile:nth-child(3) { animation-delay: .08s; }
+.tiles .tile:nth-child(4) { animation-delay: .12s; } .tiles .tile:nth-child(5) { animation-delay: .16s; }
+
+/* ---------- Sekmeler ---------- */
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.tabs button { border: 0; background: transparent; border-radius: 8px 8px 0 0; padding: 9px 14px; color: var(--ink-2); font-weight: 600; position: relative; }
+.tabs button[aria-selected="true"] { color: var(--ink); }
+.tabs button::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); transform: scaleX(0); transition: transform .2s; }
+.tabs button[aria-selected="true"]::after { transform: scaleX(1); }
+.tabs .cnt.new { background: var(--crit); color: #fff; }
+.pane { animation: fade .25s both; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+
+/* ---------- Tablo araçları ---------- */
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 12px; }
+.search { position: relative; flex: 1 1 200px; max-width: 300px; }
+.search input { width: 100%; padding-left: 30px; }
+.search::before { content: "⌕"; position: absolute; left: 10px; top: 4px; color: var(--muted); font-size: 16px; pointer-events: none; }
+.sigs { display: flex; gap: 6px; flex-wrap: wrap; flex: 2 1 320px; }
+.chip { border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: transparent; }
+.chip[aria-pressed="true"] .cnt { background: color-mix(in srgb, var(--surface) 22%, transparent); color: inherit; }
+.tools { display: flex; gap: 6px; margin-left: auto; align-items: center; }
+.tools button { font-size: 13px; }
+.tools button.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.menu-wrap { position: relative; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 15; min-width: 210px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: var(--shadow); padding: 6px; animation: fade .15s both; }
+.menu label { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.menu label:hover { background: var(--hover); }
+.menu input { padding: 0; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 12px 10px; }
+.chips:empty { display: none; }
+.fchip { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); animation: fade .2s both; }
+.fchip button { border: 0; background: transparent; padding: 0 6px; color: inherit; font-size: 14px; line-height: 1; border-radius: 999px; }
+.fchip.clear { background: transparent; color: var(--muted); padding: 3px 4px; }
+.tbl-wrap { overflow-x: auto; border-top: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+th { color: var(--ink-2); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; cursor: pointer; user-select: none;
+  position: sticky; top: 0; background: var(--surface-2); z-index: 1; }
+th:hover { color: var(--ink); } th.sorted { color: var(--accent); }
+th.l, td.l { text-align: left; }
+#tbl tbody tr { cursor: pointer; transition: background .12s; }
+#tbl tbody tr:hover { background: var(--hover); }
+#tbl tbody tr.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+#tbl tbody tr.s-FIRSAT td:first-child { box-shadow: inset 3px 0 0 var(--good); }
+#tbl tbody tr.s-ILAN_HATASI td:first-child { box-shadow: inset 3px 0 0 var(--crit); }
+#tbl tbody tr.s-RISKLI td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+#tbl.anim tbody tr { animation: rowin .28s both; animation-delay: calc(min(var(--i), 14) * 18ms); }
+@keyframes rowin { from { opacity: 0; transform: translateY(6px); } }
+#tbl.compact td { padding-top: 4px; padding-bottom: 4px; }
+#tbl.compact .pl img { width: 24px; height: 32px; } #tbl.compact .rl { display: none; }
+.pl { display: flex; align-items: center; gap: 10px; }
+.pl { perspective: 300px; }
+.pl img { width: 34px; height: 46px; object-fit: contain; transition: transform .7s cubic-bezier(.3,.7,.2,1); }
+#tbl tbody tr:hover .pl img { transform: rotateY(360deg) scale(1.15); }
+.pl .n { font-weight: 600; } .pl .r { color: var(--muted); font-size: 12px; }
+.bar { position: relative; display: inline-block; min-width: 54px; }
+.bar i { position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; border-radius: 2px; background: var(--grid); overflow: hidden; }
+.bar i::after { content: ""; position: absolute; inset: 0; width: var(--w, 0%); background: var(--good); border-radius: 2px; }
+.badge { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.b-FIRSAT { color: var(--good-ink); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.b-YAKIN { color: var(--serious); background: color-mix(in srgb, var(--serious) 12%, transparent); }
+.b-NORMAL, .b-ARALIK_DISI, .b-VERI_AZ { color: var(--muted); }
+.b-ILAN_HATASI { color: var(--crit); background: color-mix(in srgb, var(--crit) 12%, transparent); }
+.b-RISKLI { color: var(--serious); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.posbar { display: inline-block; width: 56px; height: 6px; border-radius: 3px; background: var(--grid); position: relative; vertical-align: middle; }
+.posbar i { position: absolute; top: -2px; width: 4px; height: 10px; border-radius: 2px; background: var(--ink); margin-left: -2px; }
+.tfoot { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 12px; font-size: 12px; color: var(--ink-2); }
+.pager { display: flex; gap: 6px; align-items: center; }
+.pager button, .pager select { padding: 3px 9px; font-size: 12px; }
+.helpbox { border-top: 1px solid var(--border); }
+.helpbox summary { cursor: pointer; padding: 10px 12px; font-size: 12px; color: var(--ink-2); }
+.help { color: var(--ink-2); font-size: 12px; padding: 0 12px 12px; } .help b { color: var(--ink); }
+.empty { padding: 36px 16px; text-align: center; color: var(--muted); }
+.skel td { padding: 14px 10px; }
+.skel span { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2)); background-size: 200% 100%; animation: shimmer 1.2s infinite linear; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ---------- Alarmlar ---------- */
+.alerts .ahead { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 14px 14px 10px; }
+#alertsTbl td { cursor: pointer; } #alertsTbl tr:hover { background: var(--hover); }
+#alertsTbl tr.fresh { animation: flash 1.6s; }
+@keyframes flash { from { background: color-mix(in srgb, var(--good) 22%, transparent); } }
+.new { color: var(--good-ink); font-weight: 700; }
+
+/* ---------- Kâr takibi ---------- */
+.pbody { padding: 14px; }
+.pbody h3 { font-size: 13px; margin: 18px 0 6px; }
+.pbody table th { position: static; cursor: default; }
+.pbody input { width: 130px; padding: 2px 8px; }
+.hours { display: flex; align-items: flex-end; gap: 3px; height: 80px; margin-top: 6px; }
+.hours div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .85; transform-origin: bottom; animation: grow .5s both; }
+@keyframes grow { from { transform: scaleY(0); } }
+.hours-x { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+/* ---------- Çekmeceler (drawer) ---------- */
+.scrim { position: fixed; inset: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 40; backdrop-filter: blur(2px); }
+.scrim.on { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(400px, 100vw); background: var(--surface); border-left: 1px solid var(--border);
+  box-shadow: var(--drawer-shadow); transform: translateX(104%); transition: transform .32s cubic-bezier(.2,.8,.2,1); z-index: 50;
+  display: flex; flex-direction: column; visibility: hidden; }
+.drawer.wide { width: min(980px, 100vw); }
+.drawer.open { transform: none; visibility: visible; }
+/* Sol kenardaki tutamak: sürükleyince çekmece genişler/daralır */
+.dgrip { position: absolute; top: 0; bottom: 0; left: -7px; width: 14px; cursor: ew-resize; touch-action: none; z-index: 2; display: grid; place-items: center; }
+.dgrip i { width: 18px; height: 38px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,.14); display: grid; place-items: center; color: var(--muted); transition: color .15s, border-color .15s, transform .15s; }
+.dgrip:hover i, .dgrip:focus-visible i, .drawer.sizing .dgrip i { color: var(--accent); border-color: var(--accent); transform: scale(1.08); }
+.dgrip:focus { outline: none; }
+.drawer.sizing { transition: none; user-select: none; -webkit-user-select: none; }
+@media (max-width: 700px) { .dgrip { display: none; } }
+.dhdr { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.dhdr h2 { margin: 0; font-size: 16px; }
+.dhdr .x { border: 0; background: transparent; font-size: 20px; line-height: 1; padding: 4px 8px; }
+.dbody { flex: 1; overflow-y: auto; padding: 16px; overscroll-behavior: contain; }
+.dftr { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.fgroup { margin-bottom: 18px; }
+.fgroup > .ttl { font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .03em; }
+.frow { display: flex; gap: 8px; align-items: center; } .frow input { width: 100%; min-width: 0; }
+.fchips { display: flex; gap: 6px; flex-wrap: wrap; }
+.switch { display: flex; gap: 10px; align-items: center; cursor: pointer; padding: 6px 0; }
+.switch input { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: var(--surface-3); position: relative; padding: 0; border: 0; flex: none; cursor: pointer; }
+.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .18s; }
+.switch input:checked { background: var(--accent); } .switch input:checked::after { transform: translateX(16px); }
+
+/* ---------- Ayar formu ---------- */
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 16px; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); }
+.form label span.h { color: var(--muted); font-size: 11px; }
+.form input, .form select { width: 100%; }
+.form h4 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.form h4:first-of-type { margin-top: 0; }
+.form label.wide { grid-column: span 2; }
+.form .presets { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+input[data-money] { font-variant-numeric: tabular-nums; }
+fieldset.rules { grid-column: 1 / -1; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px 12px; margin: 0; }
+fieldset.rules legend { font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 0 4px; }
+fieldset.rules > .h { color: var(--muted); font-size: 11px; margin-bottom: 8px; }
+.rrow { display: grid; grid-template-columns: 110px minmax(150px, 1fr) 110px 150px; gap: 8px; align-items: center; margin-top: 6px; font-size: 13px; }
+.rrow .ttl { font-weight: 600; } .rrow input:disabled, .rrow select:disabled { opacity: .45; }
+@media (max-width: 700px) { .rrow { grid-template-columns: 1fr 1fr; } .form label.wide { grid-column: auto; } }
+
+.risk { grid-column: 1 / -1; border: 1px solid color-mix(in srgb, var(--crit) 45%, transparent); background: color-mix(in srgb, var(--crit) 7%, transparent); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--ink-2); }
+.risk b { color: var(--crit); }
+.form label.check { grid-column: 1 / -1; flex-direction: row; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.form label.check input { width: 18px; height: 18px; flex: none; margin-top: 1px; padding: 0; accent-color: var(--crit); }
+.srcbox { grid-column: 1 / -1; font-size: 12px; color: var(--ink-2); }
+.srcbox table { margin-top: 6px; font-size: 12px; } .srcbox th { position: static; cursor: default; } .srcbox td, .srcbox th { padding: 3px 8px; }
+
+.fr { display: inline-flex; align-items: center; gap: 6px; }
+.fr i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.fr.f-taze i { background: var(--good); } .fr.f-normal i { background: var(--warn); } .fr.f-bayat i { background: var(--crit); }
+.fresh { margin-top: 14px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.fresh h3 { margin: 0; padding: 8px 12px; font-size: 13px; background: var(--surface-2); display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.fresh table { font-size: 13px; } .fresh td { padding: 6px 12px; } .fresh tr:last-child td { border-bottom: 0; }
+.fresh td.s { color: var(--muted); font-size: 12px; white-space: normal; text-align: left; }
+.acct { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; padding: 5px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
+.acct b { font-variant-numeric: tabular-nums; } .acct .coin { color: var(--warn); }
+.acctbox { display: flex; gap: 18px; flex-wrap: wrap; align-items: baseline; padding: 10px 12px; margin-bottom: 8px; border-radius: 10px; background: var(--surface-2); font-size: 13px; color: var(--ink); }
+.acctbox .k { color: var(--muted); font-size: 11px; display: block; } .acctbox b { font-size: 15px; }
+
+/* ---------- Kart detayı ---------- */
+.hero { display: grid; grid-template-columns: 190px 1fr; gap: 22px; align-items: center; padding: 18px; border-radius: 16px; margin-bottom: 16px;
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--aura, var(--accent)) 20%, transparent), transparent 60%), var(--surface-2); position: relative; overflow: hidden; }
+.hero.sig-FIRSAT { --aura: var(--good); } .hero.sig-ILAN_HATASI { --aura: var(--crit); } .hero.sig-RISKLI, .hero.sig-YAKIN { --aura: var(--warn); }
+.fcard { position: relative; width: 170px; aspect-ratio: 34 / 46; margin: 0 auto; perspective: 700px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.fcard.drag { cursor: grabbing; }
+.fcard .floaty { position: absolute; inset: 0; transform-style: preserve-3d; animation: float 5s ease-in-out infinite; }
+/* Yönelimi JS verir (spinTick): kendi kendine döner; tutup savurunca hızlanır ve ekseni değişir */
+.fcard .spin { position: absolute; inset: 0; transform-style: preserve-3d; }
+/* Arka yüz: kartın karartılmış silueti + filigran logo */
+.fcard img.back { transform: rotateY(180deg); filter: grayscale(.6) brightness(.22) drop-shadow(0 14px 18px rgba(0,0,0,.45)) drop-shadow(0 0 16px color-mix(in srgb, var(--aura, var(--accent)) 55%, transparent)); }
+.fcard .wm { position: absolute; left: 22%; top: 50%; width: 56%; aspect-ratio: 1; transform: rotateY(180deg) translateZ(1px) translateY(-50%) rotate(-12deg); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  display: grid; place-items: center; border: 3px solid currentColor; border-radius: 24%; color: #fff; opacity: .3; font-weight: 900; font-size: 44px; letter-spacing: -.06em; line-height: 1; pointer-events: none; }
+.fcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; filter: drop-shadow(0 14px 18px rgba(0,0,0,.45)) drop-shadow(0 0 16px color-mix(in srgb, var(--aura, var(--accent)) 55%, transparent)); }
+.fcard .shine { position: absolute; inset: 6% 9%; border-radius: 14% / 10%; pointer-events: none; opacity: 0; transition: opacity .2s; /* mix-blend-mode koyma: 3B sahneyi düzleştirip arka yüzdeki logoyu gizliyor */
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255,255,255,.95), rgba(255,255,255,0) 55%),
+              linear-gradient(115deg, transparent 30%, rgba(255,120,220,.35) 45%, rgba(120,220,255,.35) 55%, transparent 70%); background-size: 100% 100%, 220% 220%; background-position: 0 0, var(--mx, 50%) var(--my, 50%); }
+.fcard.live .shine { opacity: .4; }
+.fcard .aura { position: absolute; inset: 12%; border-radius: 50%; background: var(--aura, var(--accent)); filter: blur(34px); opacity: .35; animation: breathe 3.2s ease-in-out infinite; }
+.enter .fcard { animation: cardin .6s cubic-bezier(.2,.9,.25,1.15) both; }
+@keyframes cardin { from { opacity: 0; transform: translateY(24px) rotateY(-70deg) scale(.8); } }
+@keyframes float { 50% { transform: translateY(-6px); } }
+@keyframes breathe { 50% { opacity: .6; transform: scale(1.12); } }
+.hinfo h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+.hinfo .meta { color: var(--muted); margin-top: 2px; }
+.hinfo .sigrow { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-top: 14px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+.enter .kpi { animation: rise .4s both; } .enter .kpi:nth-child(2) { animation-delay: .05s; } .enter .kpi:nth-child(3) { animation-delay: .1s; }
+.enter .kpi:nth-child(4) { animation-delay: .15s; } .enter .kpi:nth-child(5) { animation-delay: .2s; }
+.kpi .k { font-size: 11px; color: var(--muted); } .kpi .v { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; } .kpi .s { font-size: 11px; color: var(--muted); }
+@media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+.chart h3 { font-size: 13px; margin: 0 0 4px; font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.legend i.dash { height: 0; width: 14px; border-top: 2px dashed; border-radius: 0; vertical-align: 3px; }
+.chart { position: relative; } .chart svg { width: 100%; height: 280px; display: block; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0,0,0,.12); border-radius: 8px; padding: 6px 8px; font-size: 12px; display: none; white-space: nowrap; z-index: 2; }
+.dgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 10px; }
+@media (max-width: 900px) { .dgrid { grid-template-columns: 1fr; } }
+table.listings { margin-top: 12px; font-size: 13px; } table.listings th { position: static; cursor: default; } table.listings td, table.listings th { padding: 4px 8px; }
+table.three { margin-top: 10px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 16px; margin-top: 14px; font-size: 13px; }
+.facts .k { color: var(--muted); font-size: 12px; }
+.calc { margin-top: 14px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.why { margin-top: 10px; font-size: 13px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--warn) 10%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); }
+.why ul { margin: 4px 0 0; padding-left: 18px; }
+@media (max-width: 700px) { .tools { margin-left: 0; } .search { max-width: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">FT</div>
+      <div><h1 data-i18n="title"></h1><div class="sub" id="lastCollect"></div></div>
+    </div>
+    <div class="controls">
+      <span class="coll" id="collStatus"></span>
+      <span class="coll" id="srcStatus" hidden></span>
+      <span class="acct" id="acctPill" hidden></span>
+      <button id="wakeBtn" hidden data-i18n="wake" data-i18n-title="wakeTip"></button>
+      <button class="primary" id="collectBtn" hidden data-i18n="startCollector"></button>
+      <button id="soundBtn" class="ghost" data-i18n-title="soundTip"></button>
+      <button id="themeBtn" class="ghost" data-i18n-title="themeTip">◐</button>
+      <div class="seg" role="group" aria-label="Language / Dil">
+        <button data-lang="tr">TR</button><button data-lang="en">EN</button>
+      </div>
+      <button id="openSettings">⚙ <span data-i18n="settings"></span></button>
+    </div>
+  </header>
+  <div class="cfgerr" id="cfgErr" hidden></div>
+
+  <section class="tiles" id="tiles"></section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="market"><span data-i18n="tab_market"></span><span class="cnt" id="cntMarket"></span></button>
+    <button role="tab" data-tab="alerts"><span data-i18n="tab_alerts"></span><span class="cnt" id="cntAlerts"></span></button>
+    <button role="tab" data-tab="profits"><span data-i18n="tab_profits"></span><span class="cnt" id="profitsSub"></span></button>
+  </nav>
+
+  <section class="card pane" id="pane-market">
+    <div class="toolbar">
+      <div class="search"><input id="q" type="search" autocomplete="off"></div>
+      <div class="sigs" id="filters"></div>
+      <div class="tools">
+        <button id="openFilters"><span data-i18n="filtersBtn"></span><span class="cnt" id="filterCount"></span></button>
+        <div class="menu-wrap"><button id="colsBtn" data-i18n="cols"></button><div class="menu" id="colsMenu" hidden></div></div>
+        <button id="densBtn"></button>
+        <button id="csvBtn" data-i18n="csv" data-i18n-title="csvTip"></button>
+      </div>
+    </div>
+    <div class="chips" id="activeChips"></div>
+    <div class="tbl-wrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <div class="tfoot"><span id="rowInfo"></span><div class="pager" id="pager"></div></div>
+    <details class="helpbox"><summary data-i18n="howCalc"></summary><div class="help" id="help"></div></details>
+  </section>
+
+  <section class="card pane alerts" id="pane-alerts" hidden>
+    <div class="ahead"><b data-i18n="alertsTitle"></b><span class="mut" id="alertsSub"></span></div>
+    <div class="tbl-wrap"><table id="alertsTbl"><tbody></tbody></table></div>
+    <div class="empty" id="alertsEmpty" data-i18n="alertsEmpty"></div>
+  </section>
+
+  <section class="card pane" id="pane-profits" hidden>
+    <div class="pbody" id="profitsBody"></div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<aside class="drawer" id="filterDrawer" aria-hidden="true">
+  <div class="dhdr"><h2 data-i18n="f_title"></h2><button class="x" data-close aria-label="Kapat">×</button></div>
+  <div class="dbody">
+    <div class="fgroup"><div class="ttl" data-i18n="f_types"></div><div class="fchips" id="fTypes"></div></div>
+    <div class="fgroup"><div class="ttl" data-i18n="f_buy"></div>
+      <div class="frow"><input id="fBuyMin" inputmode="numeric" autocomplete="off" data-ph="ph_min"><span class="mut">–</span><input id="fBuyMax" inputmode="numeric" autocomplete="off" data-ph="ph_max"></div></div>
+    <div class="fgroup"><div class="ttl" data-i18n="f_minp"></div><div class="frow"><input id="fProfit" inputmode="numeric" autocomplete="off" placeholder="5k"></div></div>
+    <div class="fgroup"><div class="ttl" data-i18n="f_mind"></div><div class="frow"><input id="fDrop" type="number" min="0" max="100" step="0.5" placeholder="%"></div></div>
+    <div class="fgroup"><div class="ttl" data-i18n="f_ovr"></div>
+      <div class="frow"><input id="fOvrMin" type="number" min="40" max="99" data-ph="ph_min"><span class="mut">–</span><input id="fOvrMax" type="number" min="40" max="99" data-ph="ph_max"></div></div>
+    <div class="fgroup"><div class="ttl" data-i18n="f_s24"></div><div class="frow"><input id="fSales24" type="number" min="0" placeholder="6"></div></div>
+    <div class="fgroup">
+      <label class="switch"><input type="checkbox" id="fHot"><span data-i18n="f_hotonly"></span></label>
+      <label class="switch"><input type="checkbox" id="fNoFlags"><span data-i18n="f_noflags"></span></label>
+    </div>
+  </div>
+  <div class="dftr"><button id="fReset" data-i18n="f_reset"></button><button class="primary" data-close data-i18n="f_done"></button><span class="mut" id="fMatch" style="margin-left:auto"></span></div>
+</aside>
+
+<aside class="drawer wide" id="detailDrawer" aria-hidden="true">
+  <div class="dhdr"><h2 data-i18n="d_title"></h2><button class="x" data-close aria-label="Kapat">×</button></div>
+  <div class="dbody" id="detail"></div>
+</aside>
+
+<aside class="drawer wide" id="settingsDrawer" aria-hidden="true">
+  <div class="dhdr"><div><h2 data-i18n="settings"></h2><div class="sub" id="cfgSummary"></div></div><button class="x" data-close aria-label="Kapat">×</button></div>
+  <div class="dbody">
+    <form class="form" id="cfgForm">
+      <div class="presets"><span data-i18n="presets"></span>
+        <button type="button" class="mini" data-preset="careful" data-i18n="pre_careful"></button>
+        <button type="button" class="mini" data-preset="balanced" data-i18n="pre_balanced"></button>
+        <button type="button" class="mini" data-preset="aggressive" data-i18n="pre_aggr"></button>
+        <span class="mut" data-i18n="presets_h"></span></div>
+      <h4 data-i18n="g_pool"></h4>
+      <label><span data-i18n="f_platform"></span><select name="platform"><option value="ps5">PS5</option><option value="pc">PC</option></select></label>
+      <label><span data-i18n="f_min"></span><input name="price_min" data-money required inputmode="numeric" autocomplete="off"><span class="h" data-i18n="f_min_h"></span></label>
+      <label><span data-i18n="f_max"></span><input name="price_max" data-money required inputmode="numeric" autocomplete="off"></label>
+      <label><span data-i18n="f_window"></span><input name="sales_window" type="number" min="3" max="100"><span class="h" data-i18n="f_window_h"></span></label>
+      <label><span data-i18n="f_ref"></span><select name="reference"><option value="median" data-i18n="f_ref_median"></option><option value="average" data-i18n="f_ref_avg"></option></select></label>
+      <label><span data-i18n="f_bids"></span><select name="include_bids"><option value="true" data-i18n="f_bids_in"></option><option value="false" data-i18n="f_bids_out"></option></select></label>
+      <h4 data-i18n="g_deal"></h4>
+      <label><span data-i18n="f_drop"></span><input name="min_drop_pct" type="number" min="0" max="100" step="0.5"><span class="h" data-i18n="f_drop_h"></span></label>
+      <label><span data-i18n="f_profit"></span><input name="min_profit" data-money inputmode="numeric" autocomplete="off"><span class="h" data-i18n="f_profit_h"></span></label>
+      <label><span data-i18n="f_roi"></span><input name="min_profit_pct" type="number" min="0" max="100" step="1"><span class="h" data-i18n="f_roi_h"></span></label>
+      <label><span data-i18n="f_tax"></span><input name="ea_tax_pct" type="number" min="0" max="100" step="0.5"></label>
+      <label><span data-i18n="f_three"></span><input name="all_three_pct" type="number" min="0" max="100" step="1"><span class="h" data-i18n="f_three_h"></span></label>
+      <label><span data-i18n="f_risk"></span><select name="risk_filter"><option value="true" data-i18n="f_risk_on"></option><option value="false" data-i18n="f_risk_off"></option></select><span class="h" data-i18n="f_risk_h"></span></label>
+      <label><span data-i18n="f_cons"></span><select name="conservative_pricing"><option value="true" data-i18n="f_cons_on"></option><option value="false" data-i18n="f_cons_off"></option></select><span class="h" data-i18n="f_cons_h"></span></label>
+      <label><span data-i18n="f_reqlist"></span><select name="require_listing"><option value="true" data-i18n="f_reqlist_on"></option><option value="false" data-i18n="f_reqlist_off"></option></select><span class="h" data-i18n="f_reqlist_h"></span></label>
+      <label><span data-i18n="f_cap"></span><select name="listing_cap"><option value="true" data-i18n="f_cap_on"></option><option value="false" data-i18n="f_cap_off"></option></select><span class="h" data-i18n="f_cap_h"></span></label>
+      <label><span data-i18n="f_lhours"></span><input name="listing_hours" type="number" min="1" max="48"></label>
+      <h4 data-i18n="g_collect"></h4>
+      <label><span data-i18n="f_rfast"></span><input name="refresh_fast_min" type="number" min="5" max="600"><span class="h" data-i18n="f_rfast_h"></span></label>
+      <label><span data-i18n="f_rslow"></span><input name="refresh_slow_min" type="number" min="5" max="1440"><span class="h" data-i18n="f_rslow_h"></span></label>
+      <label><span data-i18n="f_budget"></span><input name="api_cards_per_hour" type="number" min="30" max="3600"><span class="h" data-i18n="f_budget_h"></span></label>
+      <label><span data-i18n="f_delay"></span><input name="collect_delay_sec" type="number" min="1" max="60"><span class="h" data-i18n="f_delay_h"></span></label>
+      <label><span data-i18n="f_pause"></span><input name="round_pause_sec" type="number" min="0" max="3600"></label>
+      <label><span data-i18n="f_block"></span><input name="block_wait_min" type="number" min="1" max="240"></label>
+      <label><span data-i18n="f_retention"></span><input name="retention_days" type="number" min="1" max="365"><span class="h" data-i18n="f_retention_h"></span></label>
+      <label><span data-i18n="f_hot"></span><input name="hot_cards" type="number" min="0" max="200"><span class="h" data-i18n="f_hot_h"></span></label>
+      <label><span data-i18n="f_hotmin"></span><input name="hot_refresh_min" type="number" min="0" max="1440"><span class="h" data-i18n="f_hotmin_h"></span></label>
+      <h4 data-i18n="g_notify"></h4>
+      <label><span data-i18n="f_poll"></span><input name="manifest_poll_sec" type="number" min="5" max="300"><span class="h" data-i18n="f_poll_h"></span></label>
+      <label><span data-i18n="f_scan"></span><input name="scan_interval_sec" type="number" min="30" max="3600"><span class="h" data-i18n="f_scan_h"></span></label>
+      <label><span data-i18n="f_verify"></span><input name="max_verify_per_scan" type="number" min="0" max="50"><span class="h" data-i18n="f_verify_h"></span></label>
+      <label><span data-i18n="f_cool"></span><input name="alert_cooldown_min" type="number" min="0" max="1440"><span class="h" data-i18n="f_cool_h"></span></label>
+      <label><span data-i18n="f_age"></span><input name="max_data_age_min" type="number" min="0" max="10080"><span class="h" data-i18n="f_age_h"></span></label>
+      <label><span data-i18n="f_win"></span><select name="notify_desktop"><option value="true" data-i18n="on"></option><option value="false" data-i18n="off"></option></select></label>
+      <label class="wide"><span data-i18n="f_discord"></span><input name="discord_webhook" type="text" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…"><span class="h" data-i18n="f_discord_h"></span></label>
+      <h4 data-i18n="g_ea"></h4>
+      <div class="risk" data-i18n-html="ea_warn"></div>
+      <label class="check"><input type="checkbox" name="ea_source_ack"><span data-i18n="ea_ack"></span></label>
+      <label><span data-i18n="ea_on"></span><select name="ea_source"><option value="false" data-i18n="off"></option><option value="true" data-i18n="on"></option></select><span class="h" data-i18n="ea_on_h"></span></label>
+      <label><span data-i18n="ea_hour"></span><input name="ea_searches_per_hour" type="number" min="1" max="240"><span class="h" data-i18n="ea_hour_h"></span></label>
+      <label><span data-i18n="ea_gap"></span><input name="ea_gap_sec" type="number" min="10" max="3600"></label>
+      <label><span data-i18n="ea_day"></span><input name="ea_daily_max" type="number" min="0" max="5000"><span class="h" data-i18n="ea_day_h"></span></label>
+      <label><span data-i18n="ea_pause"></span><input name="ea_pause_hours" type="number" min="1" max="168"><span class="h" data-i18n="ea_pause_h"></span></label>
+      <div class="srcbox" id="srcBox"></div>
+      <div class="srcbox" id="colBox"></div>
+      <h4 data-i18n="rules"></h4>
+      <fieldset class="rules">
+        <div class="h" data-i18n="rules_h"></div>
+        <div id="rulesRows"></div>
+      </fieldset>
+    </form>
+  </div>
+  <div class="dftr"><button type="submit" form="cfgForm" class="primary" data-i18n="save"></button><button type="button" id="estimateBtn" data-i18n="estimate" data-i18n-title="estimateTip"></button><button type="button" id="testNotify" data-i18n="testNotify"></button><span class="msg" id="cfgMsg"></span></div>
+</aside>
+
+<script>
+/* ================= Çeviriler / Translations ================= */
+const I18N = {
+  tr: {
+    title: "FUT Fiyat Takibi", loading: "Yükleniyor…", settings: "Ayarlar", save: "Kaydet",
+    wake: "Şimdi dene", wakeTip: "Beklemeyi atlayıp hemen yeni tura başlar", startCollector: "Toplayıcıyı başlat",
+    f_platform: "Platform", f_min: "Min fiyat (zorunlu)", f_min_h: "Bu aralıktaki TÜM kartlar takip edilir", f_max: "Max fiyat (zorunlu)",
+    f_window: "Varsayılan: kaç satışa bakılsın", f_window_h: "Aşağıda kuralı olmayan kart tipleri için",
+    f_ref: "Referans", f_ref_median: "Medyan (aykırı satışlara dayanıklı)", f_ref_avg: "Ortalama",
+    f_bids: "Teklifle satışlar", f_bids_in: "Dahil", f_bids_out: "Hariç (sadece hemen al)",
+    f_drop: "Min düşüş (%)", f_drop_h: "Anlık fiyat referansın en az bu kadar altında", f_tax: "EA kesintisi (%)",
+    f_profit: "Min net kâr (coin)", f_profit_h: "Kesinti sonrası elde kalan",
+    f_delay: "İstekler arası bekleme (sn)", f_delay_h: "Düşük değer = hızlı tur, yüksek engellenme riski",
+    f_pause: "Turlar arası bekleme (sn)", f_block: "Engellenince bekleme (dk)", f_retention: "Veri saklama (gün)", f_retention_h: "Daha eski satışlar silinir",
+    rules: "Kart tipine göre referans",
+    rules_h: "Her tip için referansın hangi satışlardan hesaplanacağı. \"Varsayılan\" seçilirse yukarıdaki satış sayısı kullanılır. İkon ve hero için kural yoksa özel kartın kuralı geçerli olur.",
+    r_default: "Varsayılan", r_sales: "Son N satış", r_hours: "Son N saatteki satışlar", r_atleast: "en az", r_sales_word: "satış", r_hours_ph: "saat", r_minTip: "Saat kuralında referans için gereken en az satış",
+    t_gold: "Gold", t_silver: "Silver", t_bronze: "Bronze", t_special: "Özel kart", t_icon: "İkon", t_hero: "Hero",
+    rule_sales: n => `son ${n} satış`, rule_hours: (h, k) => `son ${h} saat (en az ${k})`, rule_hours_short: h => `son ${h} saat`,
+    sig_FIRSAT: "Fırsat", sig_YAKIN: "Hedefe yakın", sig_NORMAL: "Normal", sig_ARALIK_DISI: "Aralık dışı", sig_VERI_AZ: "Veri az",
+    all: "Tümü", allTypes: "Tüm tipler", search: "Oyuncu ara…", noRows: "Bu filtrede oyuncu yok.",
+    c_name: "Oyuncu", c_overall: "GEN", c_buy: "Anlık fiyat", c_ref: m => `Referans (${m})`, median: "medyan", average: "ort.",
+    c_drop: "Düşüş", c_net: t => `Net satış (−%${t})`, c_profit: "Net kâr", c_target: "Hedef alış", c_spark: "Son satışlar",
+    c_window: "Satış aralığı", c_hist: "30g aralık", c_live: "İlan", c_signal: "Sinyal",
+    histTip: "Son 30 günün en düşük–en yüksek aralığında anlık fiyatın yeri", liveTip: "Açık ilan sayısı (1 saatlik değişim)",
+    impossible: "imkânsız", sales_n: n => `${n} satış`,
+    pool: (a, b, n, f, plat, ago) => `Havuz: ${a}–${b} · ${n} kart (${f} tanesinin verisi var) · ${plat} · son veri ${ago}`,
+    tile_opp: "Fırsat", tile_opp_h: (d, p) => `düşüş ≥ %${d} ve net kâr ≥ ${p}`,
+    tile_total: "Toplam olası kâr", tile_total_h: "fırsatlardan birer adet alınırsa",
+    tile_near: "Hedefe yakın", tile_near_h: "hedef alışın en fazla %3 üstünde", tile_best: "En iyi kâr şu an",
+    summary: (plat, a, b, rules, n, d, t, p) => `${plat} · ${a}–${b} · ${rules ? rules + " · diğer" : ""} son ${n} satış · düşüş ≥ %${d} · kesinti %${t} · net kâr ≥ ${p}`,
+    help: c => `<b>Hesap:</b> Anlık fiyat = açık ilan varsa en ucuz açık ilan, yoksa fut.gg'nin fiyatı. Referans = kart tipinin kuralına göre seçilen satışların ${c.reference === "median" ? "medyanı" : "ortalaması"}${c.include_bids ? "" : " (teklifle satışlar hariç)"}. Kural ve kullanılan satış sayısı, Referans değerinin altında yazar.
+      <b>Düşüş</b> = anlık fiyatın referansın yüzde kaç altında olduğu. <b>Net satış</b> = referans × (1 − %${c.ea_tax_pct}).
+      <b>Net kâr</b> = net satış − anlık fiyat. <b>Hedef alış</b> = iki şartı birden sağlayan en yüksek alış fiyatı.
+      <b>Fırsat</b>: düşüş ≥ %${c.min_drop_pct} <i>ve</i> net kâr ≥ ${fmt(c.min_profit)}. Fiyatı ${fmt(c.price_min)}–${fmt(c.price_max)} dışında kalan kartlar değerlendirilmez.
+      <b>Satış aralığı</b>: referans satışların kaç dakikaya yayıldığı (kısa = likit kart).
+      <b>30g aralık</b>: anlık fiyatın son 30 günün en düşük (0%) ile en yüksek (100%) fiyatı arasındaki yeri.
+      <b>İlan</b>: fut.gg'nin gördüğü açık ilan sayısı, parantez içinde 1 saatlik değişim. Bu iki sütun sinyali etkilemez.`,
+    cfgErr: e => `${e} — Ayarlar'dan min ve max fiyatı girip kaydet.`, stopped: "Takip durdu: ayar eksik",
+    needMinMax: "Min ve max fiyat zorunlu.", saved: "Kaydedildi. Toplayıcı yeni ayarları bir sonraki turda kullanır.", error: "Hata: ",
+    min: "dk", hour: "sa", lt1: "<1 dk", justNow: "az önce", ago: s => `${s} önce`, never: "henüz yok", left: s => `${s} kaldı`, ended: "bitti",
+    coll: "Toplayıcı", notRunning: "çalışmıyor", lastRound: (a, m) => `son tur ${a}, ${m} dk`,
+    ph_havuz: "havuz yenileniyor", ph_toplama: "topluyor", ph_bekliyor: "tur arası bekliyor", ph_engel: "fut.gg engelledi, bekliyor",
+    "ph_ayar hatası": "ayar hatası", "ph_başlıyor": "başlıyor", ph_bitti: "durdu",
+    noData: "Veri yok.", notEnough: (r, n, k) => `Referans için yeterli satış yok: ${r} kuralına göre ${n}/${k} satış.`,
+    calc: (ref, t, net, buy, profit, roi) => `Referans <b>${ref}</b> × (1 − %${t}) = net satış <b>${net}</b> &nbsp;·&nbsp; net satış − anlık fiyat <b>${buy}</b> = net kâr ${profit} (${roi})`,
+    calc2: (d, p) => `Düşüş şartı: anlık ≤ ${d} &nbsp;·&nbsp; kâr şartı: anlık ≤ ${p}`, targetIs: "hedef alış", tooCheap: "imkânsız (kart bu kâr için fazla ucuz)",
+    openFutgg: "fut.gg'de aç ↗", ch_sales: "Son satışlar ve anlık fiyat", lg_ref_sales: (r, n) => `Referans satışlar (${r}, ${n} adet)`,
+    lg_older: "Daha eski satışlar", lg_now: "Anlık fiyat (toplanan)", lg_ref: "Referans", lg_target: "Hedef alış",
+    s_now: "Anlık fiyat", s_sale: "Satış", s_bid: "teklif", s_bin: "hemen al", s_ref: "Referans", s_target: "Hedef",
+    k_buy: "Anlık fiyat", k_lowest: "En düşük açık ilan", listings_n: n => `${n} ilan`, k_window: "Referans satışların aralığı", k_last: "Son satış",
+    k_mom: "24s momentum", k_all: "Tüm zamanlar", k_data: "Veri", infoOnly: "Aşağıdakiler bilgi amaçlıdır, Fırsat sinyalini etkilemez.",
+    ch_hist: n => `Günlük fiyat · son ${n} gün`, lg_daily: "Günlük fiyat", lg_nowLine: "Anlık fiyat", s_daily: "Günlük fiyat", s_nowShort: "Anlık",
+    k_hmin: "30g en düşük", k_hmax: "30g en yüksek", k_havg: "30g ortalama", k_vsavg: "Ortalamaya göre", k_pos: "Aralıktaki yeri", posHint: "(0 = dip, 100 = tepe)",
+    ch_live: "Açık ilan sayısı · son 24 saat", lg_live: "İlan sayısı", s_live: "İlan sayısı",
+    k_live: "Açık ilan", k_live1h: "1 saatte değişim", k_floor: "Tabanda (%3 içinde)", k_lmed: "İlan medyanı",
+    l_bin: "Hemen al", l_start: "Başlangıç teklifi", l_end: "Bitiş",
+    l_note: (n, a) => `En ucuz ${n} ilan, ${a} görüldü. fut.gg'nin gördüğü ilanlar pazarın tamamı değil, bir örnektir.`,
+    f_cap: "Satış fiyatını ilanla sınırla", f_cap_on: "Evet (önerilen)", f_cap_off: "Hayır, sadece satış referansı",
+    f_cap_h: "Satış fiyatı = referans ile tipik ilanın düşüğü − 1 fiyat adımı", f_lhours: "Tipik ilan: son kaç saat",
+    f_scan: "Hızlı tarama sıklığı (sn)", f_scan_h: "Tüm havuz tek istekle taranır; fut.gg ~45 sn'de bir yeniler",
+    f_verify: "Taramada anında doğrulanacak kart", f_verify_h: "Aday çıkan en kârlı N kart API'den o an tekrar çekilir",
+    f_cool: "Aynı kart için bildirim aralığı (dk)", f_cool_h: "Fiyat daha da düşerse beklenmez",
+    f_win: "Masaüstü bildirimi", on: "Açık", off: "Kapalı",
+    f_discord: "Discord webhook (isteğe bağlı)", f_discord_h: "Discord'da kanal ayarları → Entegrasyonlar → Webhook oluştur → URL'yi kopyala",
+    testNotify: "Test bildirimi gönder", testSent: s => s.length ? `Gönderildi: ${s.join(", ")}` : "Açık bildirim kanalı yok",
+    c_sell: "Satış fiyatı", basis_listing: "ilana göre", basis_sales: "satışa göre", net_word: "net",
+    calc: (sell, basis, t, net, buy, profit, roi) => `Satış fiyatı <b>${sell}</b> <span class="mut">(${basis})</span> × (1 − %${t}) = net <b>${net}</b> &nbsp;·&nbsp; net − anlık fiyat <b>${buy}</b> = net kâr ${profit} (${roi})`,
+    calcBasis: (ref, lst, h, n) => `Satış referansı ${ref}` + (lst ? ` · tipik ilan (son ${h} saat, ${n} kayıt) ${lst}` : " · tipik ilan verisi yok"),
+    alertsTitle: "Son alarmlar", alertsSub: (n, s) => `${n} alarm · son tarama ${s}`, verified: "doğrulandı", unverified: "doğrulanmadı",
+    a_buy: "al", a_sell: "sat", lastScan: a => `tarama ${a}`,
+    f_reqlist: "Alış fiyatı", f_reqlist_on: "En ucuz açık ilan (önerilen)", f_reqlist_off: "fut.gg fiyatı da sayılsın", f_reqlist_h: "fut.gg fiyatı çoğu zaman az önce satılmış kopyadır",
+    f_poll: "fut.gg yoklama sıklığı (sn)", f_poll_h: "Küçük sürüm dosyasına bakılır; fiyatlar yenilenir yenilenmez taranır",
+    g_ea: "EA Web App kaynağı (riskli)",
+    ea_warn: "<b>Ban riski.</b> Bu mod, senin açık EA Web App sekmende otomatik pazar araması yapar (extension/ klasöründeki Chrome eklentisiyle). fut.gg gecikmesi olmadan gerçek ilanları görür. EA Web App'te otomasyonu yasaklar: pazar yasağı, coin silinmesi ya da kalıcı ban gelebilir. Mod sadece arama yapar, hiçbir şey satın almaz. EA doğrulama isterse ya da istekleri sınırlarsa kendiliğinden durur; doğrulamayı aşmaya çalışmaz.",
+    ea_ack: "Ağlamayacağım: EA hesabım banlanabilir, coin'lerim silinebilir. Riski biliyorum ve kabul ediyorum.",
+    ea_on: "Kaynak modu", ea_on_h: "Onay kutusu işaretlenmeden açılmaz",
+    ea_hour: "Saatte en fazla arama", ea_hour_h: "Az arama = az risk. 30 temkinli bir değerdir",
+    ea_gap: "Aramalar arası en az süre (sn)", ea_day: "Günde en fazla arama", ea_day_h: "0 = sınır yok",
+    ea_pause: "EA uyarısından sonra dur (saat)", ea_pause_h: "Doğrulama ya da \"çok fazla istek\" gelirse",
+    needAck: "Kaynak modunu açmak için önce onay kutusunu işaretle.",
+    src: "EA", src_off: "kapalı", src_wait: "eklenti bağlı değil", src_login: "Web App'e giriş yok", src_on: (h, m) => `bağlı · ${h}/${m} arama/sa`,
+    src_paused: a => `durdu (${a})`, src_resume: "Devam et", src_resumeTip: "Web App'te doğrulamayı çözdüysen ve ara verdiysen",
+    src_recent: "Son aramalar", src_none: "Henüz arama yok.", src_card: "Kart", src_max: "Aranan üst fiyat", src_res: "Sonuç", src_why: "Neden",
+    src_found: (n, p) => `${n} ilan, en ucuz ${p}`, src_empty: "ilan yok", src_pending: "bekleniyor", src_day: (d, m) => `Bugün ${d}${m ? "/" + m : ""} arama.`,
+    c_data: "Veri", fr_taze: "taze", fr_normal: "normal", fr_bayat: "bayat", fr_yok: "veri yok",
+    fr_title: "Veri tazeliği", fr_src: "Kaynak", fr_when: "Ne zaman", fr_what: "Ne söylüyor",
+    fr_api: "fut.gg kart verisi", fr_api_h: "ilanlar, satışlar, referans bu veriden hesaplanır",
+    fr_price: "fut.gg fiyat güncellemesi", fr_price_h: p => `fut.gg'nin gördüğü fiyat ${p}`,
+    fr_sale: "Son satış", fr_sale_h: p => `${p} coin'e satıldı`,
+    fr_scan: "Hızlı tarama (toplu fiyat)", fr_scan_h: "tüm havuzun fiyatına bakılır; düşüş olursa kart hemen çekilir",
+    fr_ea: "EA Web App (kaynak modu)", fr_ea_none: "bu kart EA'da henüz kontrol edilmedi", fr_ea_off: "kaynak modu kapalı",
+    fr_ea_empty: (m, v) => `${m} altında ilan yoktu (${v} arama)`, fr_ea_hit: (p, m) => `${p} fiyatına ilan bulundu (aranan üst fiyat ${m})`,
+    via_tek: "tek kart", via_toplu: "toplu",
+    acct_coins: "coin", acct_club: "Kulüp", acct_persona: "Hesap", acct_platform: "Platform", acct_trade: "Pazar erişimi", acct_yes: "var", acct_no: "YOK",
+    acct_packs: "Açılmamış paket", acct_seen: a => `bilgi ${a} alındı`, acct_mismatch: (a, b) => `Hesabın platformu (${a}) ayarlardaki platformla (${b}) aynı değil; arama yapılmıyor.`,
+    src_plan: (s, c, k, n) => `Plan: ${s} toplu + ${c} tek arama. Son 1 saatte ${k}/${n} kart EA'da kontrol edildi.`, src_sweep: "toplu",
+    f_rfast: "Çok satılan kart: yenileme (dk)", f_rfast_h: "Akıllı sıra: her kart satış hızına göre bu iki değer arasında bir sıklıkla çekilir",
+    f_rslow: "Az satılan kart: yenileme (dk)", f_rslow_h: "Fiyatı değişen kart beklemeden öne geçer",
+    fr_every: m => `bu kart yaklaşık ${m} dakikada bir çekilir (satış hızına göre)`,
+    f_budget: "fut.gg: saatte en fazla kart", f_budget_h: "fut.gg saatlik kota uyguluyor (~700'den sonra engel). 400 güvenli; engellendikçe kendiliğinden düşer",
+    f_cons: "Fiyatlama", f_cons_on: "Muhafazakâr (önerilen)", f_cons_off: "Sadece referans", f_cons_h: "Aykırı satışlar ayıklanır; satış fiyatı son 5/10/20 satışın en düşüğünden; kalabalık tabanda ek indirim",
+    basis_recent5: "son 5 satışa göre", basis_recent10: "son 10 satışa göre", basis_recent20: "son 20 satışa göre",
+    calcV2: (m, o, d) => `Medyanlar: son 5 <b>${m.recent5 ?? "–"}</b> · son 10 <b>${m.recent10 ?? "–"}</b> · son 20 <b>${m.recent20 ?? "–"}</b>` + (o ? ` · ${o} aykırı satış ayıklandı` : "") + (d ? ` · taban kalabalık: ${d} fiyat adımı daha düşük` : ""),
+    ea_live: "EA canlı fiyat", ea_asking: "EA'ya soruluyor…", ea_found: (n, full) => `${n ?? ""}${full ? "+" : ""} ilan`, ea_none: m => `${m} altında ilan yok`,
+    ea_off: "kaynak modu kapalı", ea_not_connected: "eklenti bağlı değil", ea_paused: "kaynak modu durdu", ea_limit: "arama sınırı doldu",
+    ea_timeout: "yanıt gelmedi", ea_nocheck: "henüz sorulmadı", ea_no_price: "fiyat bilinmiyor", ea_refresh: "EA'da şimdi bak",
+    col_title: "Toplayıcılar", col_h: "Arkadaşların kendi EA Web App sekmeleriyle arama yapabilir. Her birine bir anahtar ver; eklentinin ayar sayfasına sunucu adresini ve anahtarı girerler. Sınırlar ve EA uyarısında durma kişi başınadır; riski her biri kendi eklentisinde kabul eder.",
+    col_name: "Kişi", col_state: "Durum", col_acct: "Hesap", col_rate: "Arama (saat / gün)", col_key: "Anahtar", col_add: "Toplayıcı ekle", col_ph: "arkadaşının adı",
+    col_owner: "sen", col_on: "bağlı", col_offline: "bağlı değil", col_noack: "onay vermedi", col_nologin: "giriş yok", col_paused: r => `durdu: ${r}`, col_disabled: "kapalı", col_mismatch: "platform farklı",
+    col_copy: "Kopyala", col_copied: "Kopyalandı", col_disable: "Kapat", col_enable: "Aç", col_delete: "Sil", col_resume: "Devam et", col_confirm: n => `${n} silinsin mi? Anahtarı bir daha çalışmaz.`,
+    col_new: (n, k) => `${n} için anahtar: ${k} (şimdi kopyala; listede de duruyor)`, src_multi: (n, h) => `${n} toplayıcı bağlı · ${h} arama/sa`, src_who: "Kim",
+    tab_market: "Piyasa", tab_alerts: "Alarmlar", tab_profits: "Kâr takibi", d_title: "Kart detayı",
+    filtersBtn: "Filtreler", f_title: "Filtreler", f_types: "Kart tipi", f_buy: "Anlık fiyat", f_minp: "En az net kâr", f_mind: "En az düşüş (%)",
+    f_ovr: "Reyting (GEN)", f_s24: "24 saatte en az satış", f_hotonly: "Sadece sıcak kartlar 🔥", f_noflags: "Risk etiketi olanları gizle",
+    f_reset: "Temizle", f_done: "Tamam", ph_min: "min", ph_max: "max", fMatch: n => `${n} kart eşleşiyor`, clearAll: "Tümünü temizle",
+    cols: "Sütunlar", dens_c: "Görünüm: sıkı", dens_r: "Görünüm: rahat", csv: "CSV", csvTip: "Filtrelenmiş kartları CSV olarak indir",
+    rowInfo: (a, b, n, t) => n ? `${a}–${b} / ${n} kart` + (n < t ? ` (toplam ${t})` : "") : `0 / ${t} kart`, perPage: "sayfa başı", allRows: "Tümü", pageOf: (a, b) => `${a} / ${b}`,
+    howCalc: "Hesap nasıl yapılıyor?", alertsEmpty: "Henüz alarm yok. Toplayıcı bir fırsat bulduğunda burada görünür.",
+    c_roi: "Kâr %", c_be: "Başa baş", c_s24: "24s satış", themeTip: "Tema: otomatik / koyu / açık",
+    ch_type: "Tip", ch_buy: "Fiyat", ch_profit: "Kâr ≥", ch_drop: "Düşüş ≥", ch_ovr: "GEN", ch_s24: "24s satış ≥", ch_hot: "Sıcak kartlar", ch_noflags: "Risksiz", ch_q: "Arama",
+    g_pool: "Havuz ve referans", g_deal: "Fırsat eşikleri ve kalite", g_collect: "Toplama", g_notify: "Tarama ve bildirim",
+    sig_ILAN_HATASI: "İlan hatası", sig_RISKLI: "Riskli",
+    f_roi: "Min net kâr (%)", f_roi_h: "Alış fiyatına göre; 0 = kapalı",
+    f_three: "Üç kâr kuralı (%)", f_three_h: "Sonraki ilan, 4s ortalama ve son satışlara göre kârın üçü de en az bu kadar olmalı; 0 = kapalı",
+    f_risk: "Riskli kartlar", f_risk_on: "Alarm verme (önerilen)", f_risk_off: "Normal fırsat say", f_risk_h: "Fiyat düşüyor, yavaş satıyor, 24s satış yok, yeni kart",
+    f_age: "Doğrulanmamış alarm: en eski veri (dk)", f_age_h: "fut.gg engelliyken, verisi bundan eski karta alarm verilmez; 0 = sınır yok",
+    f_hot: "Öne alınacak sıcak kart sayısı", f_hot_h: "Son 48 saatte en çok fırsat veren kartlar turun başında çekilir; 0 = kapalı",
+    f_hotmin: "Sıcak kartları yenile (dk)", f_hotmin_h: "Tur sürerken bu aralıkla yeniden çekilir; 0 = sadece tur başında",
+    presets: "Hazır ayar:", pre_careful: "Temkinli", pre_balanced: "Dengeli", pre_aggr: "Agresif", presets_h: "Fırsat eşiklerini doldurur; kaydetmek için Kaydet'e bas.",
+    presetFilled: n => `"${n}" ayarı dolduruldu. Kaydetmek için Kaydet'e bas.`,
+    estimate: "Tahmin et", estimateTip: "Formdaki ayarlarla son 24 saatte kaç fırsat çıkardı (kaydetmez)", estimating: "Hesaplanıyor…",
+    est: (n, s, d, h) => `Son ${h} saatlik veride bu ayarlarla ${n} fırsat (günde ~${d}); ${s} tanesi 2 saat içinde satılabilirdi. Kalite kuralları hesaba katılmaz, sayı üst sınırdır.`,
+    estNone: "Tahmin için son 24 saatte toplanmış veri yok.",
+    flag_falling: "Fiyat düşüyor", flag_slow: "Yavaş satıyor", flag_no_recent_sale: "24s satış yok", flag_new_card: "Yeni kart",
+    hotTip: n => `Sıcak kart: son 48 saatte fiyatı ${n} kez fırsat seviyesine düştü`,
+    three: "Üç fiyata göre kâr", th_price: "Şu fiyattan satılırsa", th_sell: "Satış", th_profit: "Net kâr",
+    ck_next: "Sonraki en ucuz ilanın bir adım altı", ck_avg: "4 saatlik medyanın bir adım altı", ck_sales: "Son 24 saatteki satışlar", unknown: "veri yok",
+    k_be: "Başa baş fiyatı", k_be_h: "bunun altına satma", k_trend: "4s / 24s medyan farkı", k_s24: "24 saatte satış",
+    why: "Neden fırsat değil:",
+    r_drop: (h, n) => `düşüş ${h}, gereken en az ${n}`, r_profit: (h, n) => `net kâr ${h}, gereken en az ${n}`,
+    r_roi: (h, n) => `kâr oranı ${h}, gereken en az ${n}`, r_three_missing: "son 24 saatte satış yok (üç kâr kuralı)",
+    r_three: (w, h, n) => `"${w}" fiyatına göre kâr ${h}, gereken en az ${n} (üç kâr kuralı)`, r_range: "anlık fiyat min–max aralığının dışında",
+    a_got: "Aldım", a_gone: "Kaçtı", a_undo: "Geri al", st_got: "alındı", st_gone: "kaçtı", st_sold: "satıldı", a_be: "başa baş",
+    soundTip: "Yeni alarmda ses çal (sayfaya bir kez tıklamış olman gerekir)", soundOn: "🔔 Ses açık", soundOff: "🔕 Ses kapalı",
+    p_title: "Kâr takibi", p_sub: (pr, n) => `tüm zamanlar ${pr} · ${n} satış`,
+    p_day: "Son 24 saat", p_week: "Son 7 gün", p_month: "Son 30 gün", p_all: "Tüm zamanlar", p_flips: n => `${n} satış`,
+    p_hit: "Yakalama oranı", p_hit_h: (g, t) => `işaretlenen ${t} alarmın ${g} tanesi alındı`,
+    p_waiting: "Satılmayı bekleyenler", p_sold: "Satılanlar", p_card: "Kart", p_paid: "Ödenen", p_soldfor: "Satış fiyatı",
+    p_real: "Gerçek kâr (kesinti sonrası)", p_when: "Ne zaman", p_enter: "ör. 88k, Enter", p_kept: "Vazgeç",
+    p_hours: "Saate göre alarmlar (yerel saat)", p_empty: "Henüz kayıt yok. Son alarmlar listesinde bir alarmı \"Aldım\" diye işaretle; satınca fiyatını buraya yaz.",
+    help2: `<b>İlan hatası</b>: fiyat kartın değerinin yarısı ya da altında. <b>Riskli</b>: rakamlar fırsat diyor ama kart kalite kurallarına takıldı (etiketler sinyalin yanında yazar); alarm verilmez. 🔥 son 48 saatte alarm vermiş, turda öne alınan kart.`,
+  },
+  en: {
+    title: "FUT Price Tracker", loading: "Loading…", settings: "Settings", save: "Save",
+    wake: "Retry now", wakeTip: "Skip the wait and start a new round now", startCollector: "Start collector",
+    f_platform: "Platform", f_min: "Min price (required)", f_min_h: "ALL cards in this range are tracked", f_max: "Max price (required)",
+    f_window: "Default: how many sales", f_window_h: "For card types without a rule below",
+    f_ref: "Reference", f_ref_median: "Median (robust to outlier sales)", f_ref_avg: "Average",
+    f_bids: "Bid sales", f_bids_in: "Included", f_bids_out: "Excluded (buy now only)",
+    f_drop: "Min drop (%)", f_drop_h: "Current price at least this far below the reference", f_tax: "EA tax (%)",
+    f_profit: "Min net profit (coins)", f_profit_h: "What you keep after tax",
+    f_delay: "Delay between requests (s)", f_delay_h: "Lower = faster rounds, higher block risk",
+    f_pause: "Pause between rounds (s)", f_block: "Wait when blocked (min)", f_retention: "Data retention (days)", f_retention_h: "Older sales are deleted",
+    rules: "Reference by card type",
+    rules_h: "Which sales the reference is computed from, per card type. \"Default\" uses the sales count above. Icons and heroes fall back to the special-card rule.",
+    r_default: "Default", r_sales: "Last N sales", r_hours: "Sales in last N hours", r_atleast: "at least", r_sales_word: "sales", r_hours_ph: "hours", r_minTip: "Minimum sales needed for the hours rule",
+    t_gold: "Gold", t_silver: "Silver", t_bronze: "Bronze", t_special: "Special", t_icon: "Icon", t_hero: "Hero",
+    rule_sales: n => `last ${n} sales`, rule_hours: (h, k) => `last ${h} h (min ${k})`, rule_hours_short: h => `last ${h} h`,
+    sig_FIRSAT: "Deal", sig_YAKIN: "Near target", sig_NORMAL: "Normal", sig_ARALIK_DISI: "Out of range", sig_VERI_AZ: "Not enough data",
+    all: "All", allTypes: "All types", search: "Search player…", noRows: "No players match this filter.",
+    c_name: "Player", c_overall: "OVR", c_buy: "Current price", c_ref: m => `Reference (${m})`, median: "median", average: "avg",
+    c_drop: "Drop", c_net: t => `Net sale (−${t}%)`, c_profit: "Net profit", c_target: "Target buy", c_spark: "Recent sales",
+    c_window: "Sales span", c_hist: "30d range", c_live: "Listings", c_signal: "Signal",
+    histTip: "Where the current price sits in the last 30 days' low–high range", liveTip: "Open listings (1-hour change)",
+    impossible: "impossible", sales_n: n => `${n} sales`,
+    pool: (a, b, n, f, plat, ago) => `Pool: ${a}–${b} · ${n} cards (${f} with data) · ${plat} · last data ${ago}`,
+    tile_opp: "Deals", tile_opp_h: (d, p) => `drop ≥ ${d}% and net profit ≥ ${p}`,
+    tile_total: "Total potential profit", tile_total_h: "buying one of each deal",
+    tile_near: "Near target", tile_near_h: "at most 3% above target buy", tile_best: "Best profit now",
+    summary: (plat, a, b, rules, n, d, t, p) => `${plat} · ${a}–${b} · ${rules ? rules + " · others" : ""} last ${n} sales · drop ≥ ${d}% · tax ${t}% · net profit ≥ ${p}`,
+    help: c => `<b>Calculation:</b> Current price = the cheapest open listing if there is one, otherwise fut.gg's price. Reference = the ${c.reference === "median" ? "median" : "average"} of the sales picked by the card type's rule${c.include_bids ? "" : " (bid sales excluded)"}. The rule and number of sales used are shown under the reference value.
+      <b>Drop</b> = how far the current price is below the reference. <b>Net sale</b> = reference × (1 − ${c.ea_tax_pct}%).
+      <b>Net profit</b> = net sale − current price. <b>Target buy</b> = the highest buy price that meets both conditions.
+      <b>Deal</b>: drop ≥ ${c.min_drop_pct}% <i>and</i> net profit ≥ ${fmt(c.min_profit)}. Cards priced outside ${fmt(c.price_min)}–${fmt(c.price_max)} are not evaluated.
+      <b>Sales span</b>: how many minutes the reference sales cover (short = liquid card).
+      <b>30d range</b>: where the current price sits between the 30-day low (0%) and high (100%).
+      <b>Listings</b>: open listings fut.gg sees, with the 1-hour change in brackets. These two columns don't affect the signal.`,
+    cfgErr: e => `${e} — enter min and max price in Settings and save.`, stopped: "Tracking stopped: settings incomplete",
+    needMinMax: "Min and max price are required.", saved: "Saved. The collector uses the new settings from the next round.", error: "Error: ",
+    min: "min", hour: "h", lt1: "<1 min", justNow: "just now", ago: s => `${s} ago`, never: "none yet", left: s => `${s} left`, ended: "ended",
+    coll: "Collector", notRunning: "not running", lastRound: (a, m) => `last round ${a}, ${m} min`,
+    ph_havuz: "refreshing pool", ph_toplama: "collecting", ph_bekliyor: "waiting between rounds", ph_engel: "blocked by fut.gg, waiting",
+    "ph_ayar hatası": "settings error", "ph_başlıyor": "starting", ph_bitti: "stopped",
+    noData: "No data.", notEnough: (r, n, k) => `Not enough sales for a reference: ${n}/${k} sales under the ${r} rule.`,
+    calc: (ref, t, net, buy, profit, roi) => `Reference <b>${ref}</b> × (1 − ${t}%) = net sale <b>${net}</b> &nbsp;·&nbsp; net sale − current price <b>${buy}</b> = net profit ${profit} (${roi})`,
+    calc2: (d, p) => `Drop condition: current ≤ ${d} &nbsp;·&nbsp; profit condition: current ≤ ${p}`, targetIs: "target buy", tooCheap: "impossible (card too cheap for this profit)",
+    openFutgg: "Open on fut.gg ↗", ch_sales: "Recent sales and current price", lg_ref_sales: (r, n) => `Reference sales (${r}, ${n})`,
+    lg_older: "Older sales", lg_now: "Current price (collected)", lg_ref: "Reference", lg_target: "Target buy",
+    s_now: "Current price", s_sale: "Sale", s_bid: "bid", s_bin: "buy now", s_ref: "Reference", s_target: "Target",
+    k_buy: "Current price", k_lowest: "Lowest listing", listings_n: n => `${n} listings`, k_window: "Reference sales span", k_last: "Last sale",
+    k_mom: "24h momentum", k_all: "All time", k_data: "Data", infoOnly: "The following is for information only and doesn't affect the Deal signal.",
+    ch_hist: n => `Daily price · last ${n} days`, lg_daily: "Daily price", lg_nowLine: "Current price", s_daily: "Daily price", s_nowShort: "Now",
+    k_hmin: "30d low", k_hmax: "30d high", k_havg: "30d average", k_vsavg: "vs average", k_pos: "Position in range", posHint: "(0 = low, 100 = high)",
+    ch_live: "Open listings · last 24 hours", lg_live: "Listings", s_live: "Listings",
+    k_live: "Open listings", k_live1h: "1-hour change", k_floor: "At floor (within 3%)", k_lmed: "Listing median",
+    l_bin: "Buy now", l_start: "Starting bid", l_end: "Ends",
+    l_note: (n, a) => `Cheapest ${n} listings, seen ${a}. fut.gg's listings are a sample, not the whole market.`,
+    f_cap: "Cap sell price by listings", f_cap_on: "Yes (recommended)", f_cap_off: "No, sales reference only",
+    f_cap_h: "Sell price = lower of reference and typical listing − 1 price step", f_lhours: "Typical listing: last N hours",
+    f_scan: "Fast scan interval (s)", f_scan_h: "Whole pool scanned with one request; fut.gg refreshes ~every 45 s",
+    f_verify: "Cards verified instantly per scan", f_verify_h: "The N most profitable candidates are re-fetched from the API",
+    f_cool: "Alert interval per card (min)", f_cool_h: "Skipped if the price drops further",
+    f_win: "Desktop notification", on: "On", off: "Off",
+    f_discord: "Discord webhook (optional)", f_discord_h: "In Discord: channel settings → Integrations → Create webhook → copy URL",
+    testNotify: "Send test notification", testSent: s => s.length ? `Sent: ${s.join(", ")}` : "No notification channel enabled",
+    c_sell: "Sell price", basis_listing: "by listing", basis_sales: "by sales", net_word: "net",
+    calc: (sell, basis, t, net, buy, profit, roi) => `Sell price <b>${sell}</b> <span class="mut">(${basis})</span> × (1 − ${t}%) = net <b>${net}</b> &nbsp;·&nbsp; net − current price <b>${buy}</b> = net profit ${profit} (${roi})`,
+    calcBasis: (ref, lst, h, n) => `Sales reference ${ref}` + (lst ? ` · typical listing (last ${h} h, ${n} points) ${lst}` : " · no listing data"),
+    alertsTitle: "Recent alerts", alertsSub: (n, s) => `${n} alerts · last scan ${s}`, verified: "verified", unverified: "unverified",
+    a_buy: "buy", a_sell: "sell", lastScan: a => `scan ${a}`,
+    f_reqlist: "Buy price", f_reqlist_on: "Cheapest open listing (recommended)", f_reqlist_off: "Also count fut.gg's price", f_reqlist_h: "fut.gg's price is often a copy that just sold",
+    f_poll: "fut.gg poll interval (s)", f_poll_h: "Checks the small version file; scans as soon as prices refresh",
+    g_ea: "EA Web App source (risky)",
+    ea_warn: "<b>Ban risk.</b> This mode runs automated market searches in your own open EA Web App tab (using the Chrome extension in the extension/ folder). It sees real listings without fut.gg's delay. EA bans automation on the Web App: you can get a transfer-market ban, a coin wipe or a permanent ban. The mode only searches; it never buys anything. If EA asks for verification or limits requests it stops by itself and never tries to get around it.",
+    ea_ack: "I won't cry about it: my EA account can be banned and my coins wiped. I understand and accept the risk.",
+    ea_on: "Source mode", ea_on_h: "Can't be turned on without the checkbox",
+    ea_hour: "Max searches per hour", ea_hour_h: "Fewer searches = lower risk. 30 is a careful value",
+    ea_gap: "Min time between searches (s)", ea_day: "Max searches per day", ea_day_h: "0 = no limit",
+    ea_pause: "Stop after an EA warning (hours)", ea_pause_h: "After a verification check or \"too many requests\"",
+    needAck: "Tick the checkbox before turning source mode on.",
+    src: "EA", src_off: "off", src_wait: "extension not connected", src_login: "not logged in to the Web App", src_on: (h, m) => `connected · ${h}/${m} searches/h`,
+    src_paused: a => `stopped (${a})`, src_resume: "Resume", src_resumeTip: "Once you've solved the verification in the Web App and taken a break",
+    src_recent: "Recent searches", src_none: "No searches yet.", src_card: "Card", src_max: "Searched up to", src_res: "Result", src_why: "Why",
+    src_found: (n, p) => `${n} listings, cheapest ${p}`, src_empty: "no listing", src_pending: "pending", src_day: (d, m) => `${d}${m ? "/" + m : ""} searches today.`,
+    c_data: "Data", fr_taze: "fresh", fr_normal: "ok", fr_bayat: "stale", fr_yok: "no data",
+    fr_title: "Data freshness", fr_src: "Source", fr_when: "When", fr_what: "What it says",
+    fr_api: "fut.gg card data", fr_api_h: "listings, sales and the reference come from this",
+    fr_price: "fut.gg price update", fr_price_h: p => `price seen by fut.gg: ${p}`,
+    fr_sale: "Last sale", fr_sale_h: p => `sold for ${p} coins`,
+    fr_scan: "Fast scan (bulk prices)", fr_scan_h: "checks the whole pool's prices; a drop triggers an immediate fetch",
+    fr_ea: "EA Web App (source mode)", fr_ea_none: "this card hasn't been checked on EA yet", fr_ea_off: "source mode is off",
+    fr_ea_empty: (m, v) => `no listing under ${m} (${v} search)`, fr_ea_hit: (p, m) => `listing found at ${p} (searched up to ${m})`,
+    via_tek: "single card", via_toplu: "group",
+    acct_coins: "coins", acct_club: "Club", acct_persona: "Account", acct_platform: "Platform", acct_trade: "Market access", acct_yes: "yes", acct_no: "NONE",
+    acct_packs: "Unopened packs", acct_seen: a => `updated ${a}`, acct_mismatch: (a, b) => `The account's platform (${a}) differs from the platform in settings (${b}); no searches are made.`,
+    src_plan: (s, c, k, n) => `Plan: ${s} group + ${c} single searches. ${k}/${n} cards were checked on EA in the last hour.`, src_sweep: "group",
+    f_rfast: "Fast-selling card: refresh (min)", f_rfast_h: "Smart order: each card is fetched at a rate between these two values, by how fast it sells",
+    f_rslow: "Slow-selling card: refresh (min)", f_rslow_h: "A card whose price changed jumps the queue",
+    fr_every: m => `this card is fetched about every ${m} minutes (by how fast it sells)`,
+    f_budget: "fut.gg: max cards per hour", f_budget_h: "fut.gg applies an hourly quota (blocks after ~700). 400 is safe; it lowers itself after a block",
+    f_cons: "Pricing", f_cons_on: "Conservative (recommended)", f_cons_off: "Reference only", f_cons_h: "Outlier sales removed; sell price from the lowest of the last 5/10/20 sales; extra discount on a crowded floor",
+    basis_recent5: "by last 5 sales", basis_recent10: "by last 10 sales", basis_recent20: "by last 20 sales",
+    calcV2: (m, o, d) => `Medians: last 5 <b>${m.recent5 ?? "–"}</b> · last 10 <b>${m.recent10 ?? "–"}</b> · last 20 <b>${m.recent20 ?? "–"}</b>` + (o ? ` · ${o} outlier sales removed` : "") + (d ? ` · crowded floor: ${d} price steps lower` : ""),
+    ea_live: "EA live price", ea_asking: "asking EA…", ea_found: (n, full) => `${n ?? ""}${full ? "+" : ""} listings`, ea_none: m => `no listing under ${m}`,
+    ea_off: "source mode off", ea_not_connected: "extension not connected", ea_paused: "source mode stopped", ea_limit: "search limit reached",
+    ea_timeout: "no reply", ea_nocheck: "not asked yet", ea_no_price: "price unknown", ea_refresh: "Check EA now",
+    col_title: "Collectors", col_h: "Your friends can search with their own EA Web App tabs. Give each a key; they enter the server address and the key in the extension's options page. Limits and stopping after an EA warning are per person; each accepts the risk in their own extension.",
+    col_name: "Person", col_state: "Status", col_acct: "Account", col_rate: "Searches (hour / day)", col_key: "Key", col_add: "Add collector", col_ph: "your friend's name",
+    col_owner: "you", col_on: "connected", col_offline: "not connected", col_noack: "no consent yet", col_nologin: "not logged in", col_paused: r => `stopped: ${r}`, col_disabled: "disabled", col_mismatch: "different platform",
+    col_copy: "Copy", col_copied: "Copied", col_disable: "Disable", col_enable: "Enable", col_delete: "Delete", col_resume: "Resume", col_confirm: n => `Delete ${n}? Their key will stop working.`,
+    col_new: (n, k) => `Key for ${n}: ${k} (copy it now; it's also in the list)`, src_multi: (n, h) => `${n} collectors connected · ${h} searches/h`, src_who: "Who",
+    tab_market: "Market", tab_alerts: "Alerts", tab_profits: "Profit tracking", d_title: "Card detail",
+    filtersBtn: "Filters", f_title: "Filters", f_types: "Card type", f_buy: "Current price", f_minp: "Min net profit", f_mind: "Min drop (%)",
+    f_ovr: "Rating (OVR)", f_s24: "Min sales in 24h", f_hotonly: "Hot cards only 🔥", f_noflags: "Hide cards with risk tags",
+    f_reset: "Clear", f_done: "Done", ph_min: "min", ph_max: "max", fMatch: n => `${n} cards match`, clearAll: "Clear all",
+    cols: "Columns", dens_c: "View: compact", dens_r: "View: comfortable", csv: "CSV", csvTip: "Download the filtered cards as CSV",
+    rowInfo: (a, b, n, t) => n ? `${a}–${b} of ${n} cards` + (n < t ? ` (${t} total)` : "") : `0 of ${t} cards`, perPage: "per page", allRows: "All", pageOf: (a, b) => `${a} / ${b}`,
+    howCalc: "How is this calculated?", alertsEmpty: "No alerts yet. They appear here when the collector finds a deal.",
+    c_roi: "Profit %", c_be: "Break-even", c_s24: "24h sales", themeTip: "Theme: auto / dark / light",
+    ch_type: "Type", ch_buy: "Price", ch_profit: "Profit ≥", ch_drop: "Drop ≥", ch_ovr: "OVR", ch_s24: "24h sales ≥", ch_hot: "Hot cards", ch_noflags: "No risk tags", ch_q: "Search",
+    g_pool: "Pool and reference", g_deal: "Deal thresholds and quality", g_collect: "Collection", g_notify: "Scanning and alerts",
+    sig_ILAN_HATASI: "Listing error", sig_RISKLI: "Risky",
+    f_roi: "Min net profit (%)", f_roi_h: "Of the buy price; 0 = off",
+    f_three: "All-three rule (%)", f_three_h: "Profit at the next listing, the 4h average and recent sales must all be at least this; 0 = off",
+    f_risk: "Risky cards", f_risk_on: "Don't alert (recommended)", f_risk_off: "Treat as normal deals", f_risk_h: "Price falling, slow seller, no sale in 24h, new card",
+    f_age: "Unverified alert: max data age (min)", f_age_h: "While fut.gg blocks us, cards with older data aren't alerted; 0 = no limit",
+    f_hot: "Hot cards fetched first", f_hot_h: "Cards with the most deals in the last 48 h are fetched first each round; 0 = off",
+    f_hotmin: "Refresh hot cards (min)", f_hotmin_h: "Re-fetched at this interval during a round; 0 = only at round start",
+    presets: "Preset:", pre_careful: "Careful", pre_balanced: "Balanced", pre_aggr: "Aggressive", presets_h: "Fills the deal thresholds; press Save to keep them.",
+    presetFilled: n => `"${n}" preset filled in. Press Save to keep it.`,
+    estimate: "Estimate", estimateTip: "How many deals the settings in the form would have found in the last 24 h (doesn't save)", estimating: "Calculating…",
+    est: (n, s, d, h) => `In the last ${h} h of data these settings find ${n} deals (~${d} a day); ${s} could have been resold within 2 hours. Quality rules aren't applied, so this is an upper bound.`,
+    estNone: "No data collected in the last 24 hours to estimate from.",
+    flag_falling: "Price falling", flag_slow: "Slow seller", flag_no_recent_sale: "No sale in 24h", flag_new_card: "New card",
+    hotTip: n => `Hot card: its price hit deal level ${n} times in the last 48 h`,
+    three: "Profit at three prices", th_price: "If it sells at", th_sell: "Sell", th_profit: "Net profit",
+    ck_next: "One step under the next cheapest listing", ck_avg: "One step under the 4-hour median", ck_sales: "Sales in the last 24 hours", unknown: "no data",
+    k_be: "Break-even price", k_be_h: "don't sell below this", k_trend: "4h vs 24h median", k_s24: "Sales in 24h",
+    why: "Why it isn't a deal:",
+    r_drop: (h, n) => `drop ${h}, needs at least ${n}`, r_profit: (h, n) => `net profit ${h}, needs at least ${n}`,
+    r_roi: (h, n) => `return ${h}, needs at least ${n}`, r_three_missing: "no sale in the last 24 hours (all-three rule)",
+    r_three: (w, h, n) => `profit at "${w}" is ${h}, needs at least ${n} (all-three rule)`, r_range: "current price is outside the min–max range",
+    a_got: "Bought", a_gone: "Missed", a_undo: "Undo", st_got: "bought", st_gone: "missed", st_sold: "sold", a_be: "break-even",
+    soundTip: "Play a sound on new alerts (click the page once first)", soundOn: "🔔 Sound on", soundOff: "🔕 Sound off",
+    p_title: "Profit tracking", p_sub: (pr, n) => `all time ${pr} · ${n} sales`,
+    p_day: "Last 24 hours", p_week: "Last 7 days", p_month: "Last 30 days", p_all: "All time", p_flips: n => `${n} sales`,
+    p_hit: "Catch rate", p_hit_h: (g, t) => `${g} of ${t} marked alerts were bought`,
+    p_waiting: "Waiting to sell", p_sold: "Sold", p_card: "Card", p_paid: "Paid", p_soldfor: "Sold for",
+    p_real: "Real profit (after tax)", p_when: "When", p_enter: "e.g. 88k, Enter", p_kept: "Cancel",
+    p_hours: "Alerts by hour (local time)", p_empty: "Nothing yet. Mark an alert as \"Bought\" in Recent alerts; when it sells, type the price here.",
+    help2: `<b>Listing error</b>: the price is half the card's value or less. <b>Risky</b>: the numbers say deal but the card failed a quality rule (tags next to the signal); no alert is sent. 🔥 a card that alerted in the last 48 h and is fetched first.`,
+  },
+};
+let lang = "tr";
+try { lang = localStorage.getItem("lang") === "en" ? "en" : "tr"; } catch {}
+const T = k => I18N[lang][k] ?? I18N.tr[k] ?? k;
+const L = () => lang === "en" ? "en-US" : "tr-TR";
+
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.title = T("title");
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = T(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-title]").forEach(el => el.title = T(el.dataset.i18nTitle));
+  document.querySelectorAll("[data-i18n-html]").forEach(el => el.innerHTML = T(el.dataset.i18nHtml));
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+  document.querySelectorAll("[data-ph]").forEach(el => el.placeholder = T(el.dataset.ph));
+  $("#q").placeholder = T("search");
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
+  const rules = readRules(); // dil değişince formdaki girişler korunur
+  lang = b.dataset.lang;
+  try { localStorage.setItem("lang", lang); } catch {}
+  applyStatic(); buildRuleRows(); fillRules(rules);
+  document.querySelectorAll("#cfgForm input[data-money]").forEach(formatMoneyInput);
+  if (cfg) { summaryLine(cfg); render(); if (selected) openDetail(selected, false); } else syncFilterUI();
+  pollCollector(); loadAlerts(); loadProfits(); soundLabel(); pollSource();
+});
+
+/* ================= Biçimlendirme / Formatting ================= */
+const $ = s => document.querySelector(s);
+const fmt = n => n == null ? "–" : Math.round(n).toLocaleString(L());
+const sfmt = n => n == null ? "–" : (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(Math.abs(n));
+const num = (v, d) => v.toLocaleString(L(), { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (v, d = 1) => v == null ? "–" : num(v * 100, d) + "%";
+const SYM = { ILAN_HATASI: "⚠", FIRSAT: "✓", RISKLI: "!", YAKIN: "≈", NORMAL: "•", ARALIK_DISI: "↔", VERI_AZ: "?" };
+const FLAG_SIGNALS = ["ILAN_HATASI", "FIRSAT", "RISKLI", "YAKIN"];
+const flagTags = p => FLAG_SIGNALS.includes(p.signal) ? (p.flags || []).map(f => `<span class="tag flag">${T("flag_" + f)}</span>`).join("") : "";
+const badge = s => `<span class="badge b-${s}">${SYM[s]} ${T("sig_" + s)}</span>`;
+const mins = m => m == null ? "–" : m < 1 ? T("lt1") : m < 60 ? `${Math.round(m)} ${T("min")}` : `${Math.floor(m / 60)} ${T("hour")} ${Math.round(m % 60)} ${T("min")}`;
+const ago = iso => iso ? (Date.now() - new Date(iso) < 60000 ? T("justNow") : T("ago")(mins((Date.now() - new Date(iso)) / 60000))) : T("never");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const typeName = t => T("t_" + t);
+const freshTag = (f, age) => `<span class="fr f-${f || "yok"}" title="${T("fr_" + (f || "yok"))}"><i></i>${age == null ? T("fr_yok") : mins(age)}</span>`;
+const ruleText = r => !r ? "" : r.type === "sales" ? T("rule_sales")(r.value) : T("rule_hours")(r.value, r.min_sales ?? 3);
+const ruleShort = r => !r ? "" : r.type === "sales" ? T("rule_sales")(r.value) : T("rule_hours_short")(r.value);
+
+let data = null, cfg = null, filter = "ALL", query = "", sortKey = null, sortDir = -1, selected = null;
+const CARD_TYPES = ["gold", "silver", "bronze", "special", "icon", "hero"];
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+// Çekmecedeki filtreler (tarayıcıda hatırlanır)
+const F0 = { types: [], buyMin: null, buyMax: null, profit: null, drop: null, ovrMin: null, ovrMax: null, sales24: null, hot: false, noFlags: false };
+let F = { ...F0, ...store.get("filters", {}) };
+let page = 0, pageSize = store.get("pageSize", 50), compact = store.get("compact", false);
+
+const COLS = [
+  { k: "name", l: true, fixed: true }, { k: "signal", l: true }, { k: "overall" }, { k: "buy" }, { k: "ref" }, { k: "drop" },
+  { k: "sell_at" }, { k: "profit" }, { k: "roi" }, { k: "target" }, { k: "break_even", off: true }, { k: "spark", nosort: true },
+  { k: "window_min" }, { k: "sales_24h", off: true }, { k: "hist_pos" }, { k: "live_count" }, { k: "data_age_min" },
+];
+let hiddenCols = new Set(store.get("hiddenCols", COLS.filter(c => c.off).map(c => c.k)));
+const visCols = () => COLS.filter(c => !hiddenCols.has(c.k));
+const colTitle = k => ({
+  name: T("c_name"), overall: T("c_overall"), buy: T("c_buy"),
+  ref: T("c_ref")(cfg && cfg.reference === "average" ? T("average") : T("median")), drop: T("c_drop"),
+  sell_at: T("c_sell"), profit: T("c_profit"), roi: T("c_roi"), target: T("c_target"), break_even: T("c_be"), spark: T("c_spark"),
+  window_min: T("c_window"), sales_24h: T("c_s24"), hist_pos: T("c_hist"), live_count: T("c_live"), signal: T("c_signal"), data_age_min: T("c_data"),
+})[k];
+
+/* ================= Para alanları / Money inputs ================= */
+const parseMoney = s => { const d = String(s ?? "").replace(/\D/g, ""); return d ? +d : null; };
+// "88000", "88,000", "88.000", "88k", "1.2m" -> sayı
+function parseCoins(s) {
+  const m = String(s ?? "").trim().toLowerCase().match(/^([\d.,\s]+)\s*([km]?)$/);
+  if (!m) return null;
+  if (!m[2]) return parseMoney(m[1]);
+  const v = parseFloat(m[1].replace(/\s/g, "").replace(",", "."));
+  return isFinite(v) && v > 0 ? Math.round(v * (m[2] === "k" ? 1e3 : 1e6)) : null;
+}
+function formatMoneyInput(inp) {
+  const before = inp.value.slice(0, inp.selectionStart ?? inp.value.length).replace(/\D/g, "").length;
+  const n = parseMoney(inp.value);
+  inp.value = n == null ? "" : n.toLocaleString(L());
+  let pos = 0, seen = 0;  // imleci aynı rakamın arkasında tut
+  while (pos < inp.value.length && seen < before) { if (/\d/.test(inp.value[pos])) seen++; pos++; }
+  if (document.activeElement === inp) inp.setSelectionRange(pos, pos);
+}
+document.querySelectorAll("input[data-money]").forEach(inp => inp.addEventListener("input", () => formatMoneyInput(inp)));
+
+let formDirty = false;
+$("#cfgForm").addEventListener("input", () => formDirty = true);
+
+/* ================= Kart tipi kuralları / Card type rules ================= */
+function buildRuleRows() {
+  $("#rulesRows").innerHTML = CARD_TYPES.map(t => `
+    <div class="rrow" data-t="${t}">
+      <span class="ttl">${typeName(t)}</span>
+      <select data-r="type"><option value="">${T("r_default")}</option><option value="sales">${T("r_sales")}</option><option value="hours">${T("r_hours")}</option></select>
+      <input data-r="value" type="number" min="1" step="1" placeholder="N">
+      <label style="flex-direction:row;align-items:center;gap:6px" title="${esc(T("r_minTip"))}">${T("r_atleast")} <input data-r="min_sales" type="number" min="1" step="1" style="width:64px"> ${T("r_sales_word")}</label>
+    </div>`).join("");
+  document.querySelectorAll(".rrow").forEach(row => row.querySelector('[data-r="type"]').addEventListener("change", () => syncRuleRow(row)));
+}
+function syncRuleRow(row) {
+  const typ = row.querySelector('[data-r="type"]').value;
+  row.querySelector('[data-r="value"]').disabled = !typ;
+  row.querySelector('[data-r="value"]').placeholder = typ === "hours" ? T("r_hours_ph") : T("r_sales_word");
+  row.querySelector('[data-r="min_sales"]').disabled = typ !== "hours";
+}
+function fillRules(rules) {
+  document.querySelectorAll(".rrow").forEach(row => {
+    const r = (rules || {})[row.dataset.t] || {};
+    row.querySelector('[data-r="type"]').value = r.type || "";
+    row.querySelector('[data-r="value"]').value = r.value ?? "";
+    row.querySelector('[data-r="min_sales"]').value = r.min_sales ?? (r.type === "hours" ? 3 : "");
+    syncRuleRow(row);
+  });
+}
+function readRules() {
+  const out = {};
+  document.querySelectorAll(".rrow").forEach(row => {
+    const typ = row.querySelector('[data-r="type"]').value;
+    if (!typ) return;
+    const r = { type: typ, value: +row.querySelector('[data-r="value"]').value };
+    if (typ === "hours") r.min_sales = +row.querySelector('[data-r="min_sales"]').value || 3;
+    out[row.dataset.t] = r;
+  });
+  return out;
+}
+
+function fillForm(c, force) {
+  if (formDirty && !force) return;  // kullanıcı düzenlerken üzerine yazma
+  const f = $("#cfgForm");
+  for (const [k, v] of Object.entries(c)) if (f.elements[k] && typeof v !== "object") {
+    if (f.elements[k].type === "checkbox") f.elements[k].checked = v === true || v === "true"; else f.elements[k].value = String(v);
+  }
+  f.querySelectorAll("input[data-money]").forEach(formatMoneyInput);
+  fillRules(c.reference_rules);
+  formDirty = false;
+}
+
+function summaryLine(c) {
+  const rules = Object.entries(c.reference_rules || {}).map(([t, r]) => `${typeName(t)}: ${ruleText(r)}`).join(", ");
+  $("#cfgSummary").textContent = T("summary")(c.platform.toUpperCase(), fmt(c.price_min), fmt(c.price_max), rules,
+    c.sales_window, c.min_drop_pct, c.ea_tax_pct, fmt(c.min_profit));
+}
+
+/* ================= Veri / Data ================= */
+async function load() {
+  const r = await fetch("/api/summary");
+  const j = await r.json();
+  if (j.config_error) {
+    $("#cfgErr").hidden = false;
+    $("#cfgErr").textContent = T("cfgErr")(j.error);
+    if (!$("#settingsDrawer").classList.contains("open")) openDrawer("settingsDrawer");
+    const c = await (await fetch("/api/config")).json();
+    fillForm(c.raw || {}, false);
+    $("#lastCollect").textContent = T("stopped");
+    return;
+  }
+  $("#cfgErr").hidden = true;
+  data = j; cfg = j.config;
+  fillForm(cfg, false);
+  summaryLine(cfg);
+  render();
+  if (selected) openDetail(selected, false);
+}
+
+let prevTiles = {};
+function render() {
+  const ps = data.players;
+  const fresh = ps.filter(p => p.data_age_min != null).length;
+  $("#lastCollect").textContent = T("pool")(fmt(cfg.price_min), fmt(cfg.price_max), ps.length, fresh, data.platform.toUpperCase(), ago(data.last_collect));
+  const n = s => ps.filter(p => p.signal === s).length;
+  const opp = ps.filter(p => p.signal === "FIRSAT" || p.signal === "ILAN_HATASI");
+  const best = ps.filter(p => p.profit != null && p.signal !== "ARALIK_DISI").sort((a, b) => b.profit - a.profit)[0];
+  const tiles = [
+    ["opp", T("tile_opp"), opp.length, T("tile_opp_h")(cfg.min_drop_pct, fmt(cfg.min_profit)), opp.length ? "t-good" : "", "FIRSAT"],
+    ["total", T("tile_total"), opp.length ? sfmt(opp.reduce((s, p) => s + p.profit, 0)) : "–", T("tile_total_h"), "t-accent", ""],
+    ["risky", T("sig_RISKLI"), n("RISKLI"), T("f_risk_h"), n("RISKLI") ? "t-warn" : "", "RISKLI"],
+    ["near", T("tile_near"), n("YAKIN"), T("tile_near_h"), "", "YAKIN"],
+    ["best", T("tile_best"), best ? sfmt(best.profit) : "–", best ? esc(best.name) : "", best && best.profit > 0 ? "t-good" : "", ""],
+  ];
+  $("#tiles").innerHTML = tiles.map(([id, k, v, h, cls, go]) =>
+    `<div class="tile ${cls}" ${go ? `data-go="${go}"` : ""}><div class="k">${k}</div><div class="v ${prevTiles[id] != null && prevTiles[id] !== String(v) ? "pop" : ""}">${v}</div><div class="h" title="${h}">${h}</div></div>`).join("");
+  tiles.forEach(([id, , v]) => prevTiles[id] = String(v));
+  document.querySelectorAll(".tile[data-go]").forEach(t => t.onclick = () => { filter = t.dataset.go; page = 0; setTab("market"); renderRows(true); });
+  $("#cntMarket").textContent = ps.length;
+  $("#help").innerHTML = T("help")(cfg) + " " + T("help2");
+  buildTools();
+  renderRows(firstRender);
+  firstRender = false;
+}
+let firstRender = true;
+
+function spark(vals, ref) {
+  if (!vals || vals.length < 2) return "";
+  const w = 90, h = 26, all = ref ? [...vals, ref] : vals, lo = Math.min(...all), hi = Math.max(...all), r = hi - lo || 1;
+  const Y = v => (h - 3 - (v - lo) / r * (h - 6)).toFixed(1);
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * (w - 4) + 2).toFixed(1)},${Y(v)}`);
+  const last = pts[pts.length - 1].split(",");
+  return `<svg width="${w}" height="${h}" aria-hidden="true">${ref ? `<line x1="2" x2="${w - 2}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="var(--axis)" stroke-dasharray="3 2"/>` : ""}<polyline points="${pts.join(" ")}" fill="none" stroke="var(--s1)" stroke-width="1.5" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="2.5" fill="var(--s1)"/></svg>`;
+}
+
+/* ================= Filtreler ve tablo araçları / Filters & table tools ================= */
+function passes(p, withSignal) {
+  if (withSignal && filter !== "ALL" && p.signal !== filter) return false;
+  if (query && !`${p.name} ${p.club ?? ""} ${p.rarity ?? ""}`.toLowerCase().includes(query.toLowerCase())) return false;
+  if (F.types.length && !F.types.includes(p.card_type)) return false;
+  if (F.buyMin != null && !(p.buy >= F.buyMin)) return false;
+  if (F.buyMax != null && !(p.buy <= F.buyMax)) return false;
+  if (F.profit != null && !(p.profit >= F.profit)) return false;
+  if (F.drop != null && !(p.drop >= F.drop / 100)) return false;
+  if (F.ovrMin != null && !(p.overall >= F.ovrMin)) return false;
+  if (F.ovrMax != null && !(p.overall <= F.ovrMax)) return false;
+  if (F.sales24 != null && !(p.sales_24h >= F.sales24)) return false;
+  if (F.hot && !p.alerts_48h) return false;
+  if (F.noFlags && (p.flags || []).length) return false;
+  return true;
+}
+function activeFilters() {
+  const out = [];
+  if (query) out.push([`${T("ch_q")}: ${query}`, () => { query = ""; $("#q").value = ""; }]);
+  F.types.forEach(t => out.push([`${T("ch_type")}: ${typeName(t)}`, () => F.types = F.types.filter(x => x !== t)]));
+  if (F.buyMin != null || F.buyMax != null) out.push([`${T("ch_buy")}: ${F.buyMin != null ? fmt(F.buyMin) : "…"} – ${F.buyMax != null ? fmt(F.buyMax) : "…"}`, () => { F.buyMin = F.buyMax = null; }]);
+  if (F.profit != null) out.push([`${T("ch_profit")} ${fmt(F.profit)}`, () => F.profit = null]);
+  if (F.drop != null) out.push([`${T("ch_drop")} %${F.drop}`, () => F.drop = null]);
+  if (F.ovrMin != null || F.ovrMax != null) out.push([`${T("ch_ovr")}: ${F.ovrMin ?? "…"} – ${F.ovrMax ?? "…"}`, () => { F.ovrMin = F.ovrMax = null; }]);
+  if (F.sales24 != null) out.push([`${T("ch_s24")} ${F.sales24}`, () => F.sales24 = null]);
+  if (F.hot) out.push([T("ch_hot"), () => F.hot = false]);
+  if (F.noFlags) out.push([T("ch_noflags"), () => F.noFlags = false]);
+  return out;
+}
+function filtersChanged() { store.set("filters", F); page = 0; syncFilterUI(); if (data) renderRows(true); }
+function syncFilterUI() {
+  const set = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v ?? ""; };
+  set("#fBuyMin", F.buyMin != null ? fmt(F.buyMin) : ""); set("#fBuyMax", F.buyMax != null ? fmt(F.buyMax) : "");
+  set("#fProfit", F.profit != null ? fmt(F.profit) : ""); set("#fDrop", F.drop); set("#fOvrMin", F.ovrMin); set("#fOvrMax", F.ovrMax); set("#fSales24", F.sales24);
+  $("#fHot").checked = F.hot; $("#fNoFlags").checked = F.noFlags;
+  $("#fTypes").innerHTML = CARD_TYPES.map(t => `<button class="chip" data-t="${t}" aria-pressed="${F.types.includes(t)}">${typeName(t)}</button>`).join("");
+  document.querySelectorAll("#fTypes [data-t]").forEach(b => b.onclick = () => {
+    F.types = F.types.includes(b.dataset.t) ? F.types.filter(x => x !== b.dataset.t) : [...F.types, b.dataset.t]; filtersChanged();
+  });
+}
+const numOrNull = v => v === "" || v == null || isNaN(+v) ? null : +v;
+[["#fBuyMin", "buyMin", parseCoins], ["#fBuyMax", "buyMax", parseCoins], ["#fProfit", "profit", parseCoins], ["#fDrop", "drop", numOrNull],
+ ["#fOvrMin", "ovrMin", numOrNull], ["#fOvrMax", "ovrMax", numOrNull], ["#fSales24", "sales24", numOrNull]].forEach(([id, key, parse]) =>
+  $(id).addEventListener("input", e => { F[key] = parse(e.target.value); filtersChanged(); }));
+$("#fHot").onchange = e => { F.hot = e.target.checked; filtersChanged(); };
+$("#fNoFlags").onchange = e => { F.noFlags = e.target.checked; filtersChanged(); };
+$("#fReset").onclick = () => { F = { ...F0 }; document.querySelectorAll("#filterDrawer input").forEach(i => i.blur()); filtersChanged(); };
+$("#q").oninput = e => { query = e.target.value; page = 0; renderRows(true); };
+
+function buildTools() {
+  $("#densBtn").textContent = T(compact ? "dens_c" : "dens_r");
+  $("#tbl").classList.toggle("compact", compact);
+  $("#colsMenu").innerHTML = COLS.filter(c => !c.fixed).map(c =>
+    `<label><input type="checkbox" data-col="${c.k}" ${hiddenCols.has(c.k) ? "" : "checked"}>${esc(colTitle(c.k))}</label>`).join("");
+  document.querySelectorAll("#colsMenu [data-col]").forEach(cb => cb.onchange = () => {
+    cb.checked ? hiddenCols.delete(cb.dataset.col) : hiddenCols.add(cb.dataset.col);
+    store.set("hiddenCols", [...hiddenCols]); renderRows();
+  });
+  syncFilterUI();
+}
+$("#densBtn").onclick = () => { compact = !compact; store.set("compact", compact); buildTools(); };
+$("#colsBtn").onclick = e => { e.stopPropagation(); $("#colsMenu").hidden = !$("#colsMenu").hidden; };
+$("#colsMenu").onclick = e => e.stopPropagation();
+document.addEventListener("click", () => $("#colsMenu").hidden = true);
+$("#csvBtn").onclick = () => {
+  if (!data) return;
+  const cols = visCols().filter(c => c.k !== "spark");
+  const q = v => { const s = v == null ? "" : String(typeof v === "number" ? Math.round(v * 10000) / 10000 : v); return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const rows = sortedRows().map(p => cols.map(c => q(c.k === "signal" ? T("sig_" + p.signal) : p[c.k])).join(","));
+  const blob = new Blob(["﻿" + [cols.map(c => q(colTitle(c.k))).join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `futgg-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.csv` });
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+function sortedRows() {
+  const rows = data.players.filter(p => passes(p, true));
+  if (sortKey) rows.sort((a, b) => {
+    const x = a[sortKey], y = b[sortKey];
+    if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === "string" ? x.localeCompare(y, L()) : x - y) * sortDir;
+  });
+  return rows;
+}
+
+const CELL = {
+  name: p => `<td class="l"><div class="pl"><img src="${esc(p.image_url)}" alt="" loading="lazy"><div><div class="n">${esc(p.name)}</div><div class="r">${p.alerts_48h ? `<span class="tag hot" title="${esc(T("hotTip")(p.alerts_48h))}">🔥 ${p.alerts_48h}</span>` : ""}${p.card_type ? `<span class="tag">${typeName(p.card_type)}</span>` : ""}${esc(p.rarity)} · ${esc(p.club)}</div></div></div></td>`,
+  overall: p => `<td>${p.overall ?? ""} <span class="mut">${esc(p.position)}</span></td>`,
+  buy: p => `<td><b>${fmt(p.buy)}</b></td>`,
+  ref: p => `<td>${fmt(p.ref)}<span class="rl">${esc(ruleShort(p.rule_obj))}${p.sales_count != null ? ` · ${T("sales_n")(p.signal === "VERI_AZ" && p.min_needed ? p.sales_count + "/" + p.min_needed : p.sales_count)}` : ""}</span></td>`,
+  drop: p => `<td class="${p.drop == null ? "mut" : p.drop >= cfg.min_drop_pct / 100 ? "good" : ""}"><span class="bar" style="--w:${Math.max(0, Math.min(100, (p.drop || 0) / (cfg.min_drop_pct / 100 || 0.1) * 50))}%">${pct(p.drop)}<i></i></span></td>`,
+  sell_at: p => `<td>${fmt(p.sell_at)}${p.sell_at != null ? `<span class="rl">${T("basis_" + p.sell_basis)} · ${T("net_word")} ${fmt(p.net_sell)}</span>` : ""}</td>`,
+  profit: p => `<td class="${p.profit == null ? "mut" : p.profit >= cfg.min_profit ? "good" : p.profit < 0 ? "bad" : ""}"><b>${sfmt(p.profit)}</b></td>`,
+  roi: p => `<td class="${p.roi == null ? "mut" : p.roi > 0 ? "good" : "bad"}">${pct(p.roi)}</td>`,
+  target: p => `<td>${p.target != null && p.target <= 0 ? `<span class="mut">${T("impossible")}</span>` : fmt(p.target)}</td>`,
+  break_even: p => `<td>${fmt(p.break_even)}</td>`,
+  spark: p => `<td>${spark(p.spark, p.ref)}</td>`,
+  window_min: p => `<td>${mins(p.window_min)}</td>`,
+  sales_24h: p => `<td>${p.sales_24h ?? "–"}</td>`,
+  hist_pos: p => `<td title="${esc(T("histTip"))}">${p.hist_pos == null ? '<span class="mut">–</span>' : `<span class="posbar"><i style="left:${Math.max(0, Math.min(100, p.hist_pos * 100))}%"></i></span> ${Math.round(p.hist_pos * 100)}%`}</td>`,
+  live_count: p => `<td title="${esc(T("liveTip"))}">${p.live_count ?? "–"}${p.live_change_1h ? ` <span class="mut">(${p.live_change_1h > 0 ? "+" : ""}${p.live_change_1h})</span>` : ""}</td>`,
+  signal: p => `<td class="l">${badge(p.signal)}${flagTags(p)}</td>`,
+  data_age_min: p => `<td class="l">${freshTag(p.freshness, p.data_age_min)}${p.ea_check ? `<span class="rl">EA ${ago(p.ea_check.at)}</span>` : ""}</td>`,
+};
+
+function renderRows(animate) {
+  const cols = visCols(), total = data.players.length;
+  // sinyal çipleri: diğer filtrelerden geçen kartların sinyale göre sayısı
+  const base = data.players.filter(p => passes(p, false)), counts = { ALL: base.length };
+  base.forEach(p => counts[p.signal] = (counts[p.signal] || 0) + 1);
+  $("#filters").innerHTML = ["ALL", "ILAN_HATASI", "FIRSAT", "RISKLI", "YAKIN", "NORMAL", "ARALIK_DISI", "VERI_AZ"]
+    .filter(s => counts[s] || filter === s || !["ILAN_HATASI", "RISKLI", "ARALIK_DISI", "VERI_AZ"].includes(s)).map(s =>
+    `<button class="chip" data-f="${s}" aria-pressed="${filter === s}">${s === "ALL" ? T("all") : T("sig_" + s)}<span class="cnt">${counts[s] || 0}</span></button>`).join("");
+  document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; page = 0; renderRows(true); });
+
+  const rows = sortedRows(), n = rows.length;
+  const pages = pageSize ? Math.max(1, Math.ceil(n / pageSize)) : 1;
+  page = Math.min(page, pages - 1);
+  const from = pageSize ? page * pageSize : 0, shown = pageSize ? rows.slice(from, from + pageSize) : rows;
+
+  $("#tbl thead").innerHTML = "<tr>" + cols.map(c =>
+    `<th class="${c.l ? "l" : ""} ${sortKey === c.k ? "sorted" : ""}" data-k="${c.k}">${colTitle(c.k)}${sortKey === c.k ? (sortDir > 0 ? " ↑" : " ↓") : ""}</th>`).join("") + "</tr>";
+  document.querySelectorAll("#tbl th[data-k]").forEach(th => {
+    const c = COLS.find(c => c.k === th.dataset.k);
+    if (c.nosort) return;
+    th.onclick = () => { sortDir = sortKey === c.k ? -sortDir : (c.l ? 1 : -1); sortKey = c.k; page = 0; renderRows(true); };
+  });
+  const tbl = $("#tbl");
+  tbl.classList.remove("anim");
+  $("#tbl tbody").innerHTML = shown.map((p, i) =>
+    `<tr data-id="${p.ea_id}" class="s-${p.signal} ${p.ea_id === selected ? "sel" : ""}" style="--i:${i}">${cols.map(c => CELL[c.k](p)).join("")}</tr>`).join("")
+    || `<tr><td class="l" colspan="${cols.length}"><div class="empty">${T("noRows")}</div></td></tr>`;
+  if (animate) { void tbl.offsetWidth; tbl.classList.add("anim"); }
+  document.querySelectorAll("#tbl tbody tr[data-id]").forEach(tr => tr.onclick = () => openDetail(+tr.dataset.id, true));
+
+  $("#rowInfo").textContent = T("rowInfo")(n ? from + 1 : 0, from + shown.length, n, total);
+  $("#pager").innerHTML = `<select id="pageSize" aria-label="${esc(T("perPage"))}">${[25, 50, 100, 0].map(s =>
+    `<option value="${s}" ${s === pageSize ? "selected" : ""}>${s || T("allRows")}${s ? " / " + T("perPage") : ""}</option>`).join("")}</select>`
+    + (pages > 1 ? `<button data-pg="-1" ${page === 0 ? "disabled" : ""}>‹</button><span>${T("pageOf")(page + 1, pages)}</span><button data-pg="1" ${page >= pages - 1 ? "disabled" : ""}>›</button>` : "");
+  $("#pageSize").onchange = e => { pageSize = +e.target.value; store.set("pageSize", pageSize); page = 0; renderRows(true); };
+  document.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { page += +b.dataset.pg; renderRows(true); $("#pane-market").scrollIntoView({ block: "start", behavior: "smooth" }); });
+
+  const act = activeFilters(), drawerCount = act.length - (query ? 1 : 0);
+  $("#filterCount").textContent = drawerCount || "";
+  $("#openFilters").classList.toggle("active", drawerCount > 0);
+  $("#fMatch").textContent = T("fMatch")(base.length);
+  $("#activeChips").innerHTML = act.map(([label], i) => `<span class="fchip">${esc(label)}<button data-rm="${i}" aria-label="×">×</button></span>`).join("")
+    + (act.length > 1 ? `<span class="fchip clear"><button data-rm="all">${T("clearAll")}</button></span>` : "");
+  document.querySelectorAll("#activeChips [data-rm]").forEach(b => b.onclick = () => {
+    if (b.dataset.rm === "all") { act.forEach(([, rm]) => rm()); } else act[+b.dataset.rm][1]();
+    filtersChanged();
+  });
+}
+
+/* ================= Çekmeceler, sekmeler, tema / Drawers, tabs, theme ================= */
+function openDrawer(id) {
+  document.querySelectorAll(".drawer.open").forEach(d => { if (d.id !== id) { d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); } });
+  $("#" + id).classList.add("open"); $("#" + id).setAttribute("aria-hidden", "false");
+  $("#scrim").classList.add("on"); document.body.classList.add("locked");
+}
+function closeDrawers() {
+  document.querySelectorAll(".drawer.open").forEach(d => { d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); });
+  $("#scrim").classList.remove("on"); document.body.classList.remove("locked");
+  selected = null;
+  document.querySelectorAll("#tbl tbody tr.sel").forEach(tr => tr.classList.remove("sel"));
+}
+// Çekmeceler sol kenardaki tutamaktan yeniden boyutlanır; genişlik çekmece başına hatırlanır. Çift tık: varsayılan genişlik.
+document.querySelectorAll(".drawer").forEach(d => {
+  const g = document.createElement("div"), key = "dw_" + d.id, MIN = 320;
+  g.className = "dgrip"; g.tabIndex = 0; g.setAttribute("role", "separator"); g.setAttribute("aria-orientation", "vertical");
+  g.innerHTML = `<i><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor" aria-hidden="true">${[1.5, 7, 12.5].map(y => `<circle cx="1.5" cy="${y}" r="1.2"/><circle cx="6.5" cy="${y}" r="1.2"/>`).join("")}</svg></i>`;
+  d.prepend(g);
+  const apply = w => { d.style.width = w ? `min(${Math.max(MIN, Math.round(w))}px, 100vw)` : ""; };
+  const done = () => { store.set(key, d.style.width ? d.offsetWidth : null); if (d.id === "detailDrawer" && selected) openDetail(selected, false); };  // grafik yeni genişliğe göre çizilsin
+  apply(store.get(key, null));
+  g.onpointerdown = e => { if (e.button) return; e.preventDefault(); g.setPointerCapture(e.pointerId); d.classList.add("sizing"); };
+  g.onpointermove = e => { if (d.classList.contains("sizing")) apply(innerWidth - e.clientX); };
+  g.onpointerup = g.onpointercancel = () => { if (!d.classList.contains("sizing")) return; d.classList.remove("sizing"); done(); };
+  g.ondblclick = () => { apply(null); done(); };
+  g.onkeydown = e => { const k = { ArrowLeft: 32, ArrowRight: -32 }[e.key]; if (!k) return; e.preventDefault(); apply(d.offsetWidth + k); done(); };
+});
+$("#scrim").onclick = closeDrawers;
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = closeDrawers);
+addEventListener("keydown", e => { if (e.key === "Escape") { $("#colsMenu").hidden = true; closeDrawers(); } });
+$("#openFilters").onclick = () => openDrawer("filterDrawer");
+$("#openSettings").onclick = () => openDrawer("settingsDrawer");
+
+let tab = store.get("tab", "market");
+function setTab(name) {
+  tab = ["market", "alerts", "profits"].includes(name) ? name : "market"; store.set("tab", tab);
+  document.querySelectorAll(".tabs [data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  ["market", "alerts", "profits"].forEach(t => $("#pane-" + t).hidden = t !== tab);
+  if (tab === "alerts") $("#cntAlerts").classList.remove("new");
+}
+document.querySelectorAll(".tabs [data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+setTab(tab);
+
+let theme = store.get("theme", "auto");
+function applyTheme() { theme === "auto" ? delete document.documentElement.dataset.theme : document.documentElement.dataset.theme = theme; $("#themeBtn").textContent = { auto: "◐", dark: "☾", light: "☀" }[theme]; }
+$("#themeBtn").onclick = () => { theme = { auto: "dark", dark: "light", light: "auto" }[theme]; store.set("theme", theme); applyTheme(); if (selected) openDetail(selected, false); };
+applyTheme();
+
+// Detaydaki kart: kendi etrafında döner. Tutunca ele gelir (trackball gibi her yöne çevrilir); savurup bırakınca
+// o yönde, o hızla dönmeye devam eder, hızı yavaşça seyir hızına iner ama ekseni yeni haliyle kalır. Çift tık: başa döner.
+// Yönelim (kuaterniyon) burada tutulur ki detay yeniden çizildiğinde (60 sn'lik yenileme, tema, resize) kart başa sarmasın.
+const AUTO_SPIN = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 40;  // seyir hızı, derece/sn
+const spin = { q: [1, 0, 0, 0], w: [0, AUTO_SPIN, 0], axis: [0, 1, 0], drag: null, reset: false, raf: 0, t: 0 };
+function spinRotate(v) {  // v: ekran eksenlerinde dönme vektörü (derece); mevcut yönelimin üstüne uygulanır
+  const deg = Math.hypot(v[0], v[1], v[2]); if (deg < 1e-6) return;
+  const h = deg * Math.PI / 360, k = Math.sin(h) / deg, a = Math.cos(h), b = v[0] * k, c = v[1] * k, d = v[2] * k, [e, f, g, i] = spin.q;
+  const q = [a * e - b * f - c * g - d * i, a * f + b * e + c * i - d * g, a * g - b * i + c * e + d * f, a * i + b * g - c * f + d * e];
+  const n = Math.hypot(...q); spin.q = q.map(x => x / n);
+}
+function spinCss() {
+  const [w, x, y, z] = spin.q, s = Math.hypot(x, y, z);
+  return s < 1e-6 ? "none" : `rotate3d(${(x / s).toFixed(5)},${(y / s).toFixed(5)},${(z / s).toFixed(5)},${(2 * Math.atan2(s, w)).toFixed(5)}rad)`;
+}
+function spinTick(now) {
+  const s = $("#detail .fcard .spin");
+  if (!s || !$("#detailDrawer").classList.contains("open")) { spin.raf = 0; return; }
+  const dt = Math.min((now - spin.t) / 1000, .05); spin.t = now;
+  if (spin.reset) {  // çift tık: dik duruşa yumuşakça dön, sonra normal dönüşe geç
+    const k = Math.min(1, dt * 7), sg = spin.q[0] < 0 ? -1 : 1, q = spin.q.map((x, i) => x * sg + ((i ? 0 : 1) - x * sg) * k), n = Math.hypot(...q);
+    spin.q = q.map(x => x / n);
+    if (spin.q[0] > .9995) { spin.reset = false; spin.q = [1, 0, 0, 0]; spin.axis = [0, 1, 0]; spin.w = [0, 0, 0]; }
+  } else if (!spin.drag) {
+    let sp = Math.hypot(...spin.w);
+    if (sp > 1) spin.axis = spin.w.map(x => x / sp);
+    sp += (AUTO_SPIN - sp) * Math.min(1, dt * .7);
+    spin.w = spin.axis.map(x => x * sp);
+    spinRotate(spin.w.map(x => x * dt));
+  }
+  s.style.transform = spinCss();
+  spin.raf = requestAnimationFrame(spinTick);
+}
+function bindTilt() {
+  const c = $("#detail .fcard"); if (!c) return;
+  c.querySelector(".spin").style.transform = spinCss();
+  spin.drag = null;
+  c.onmousedown = c.ondragstart = c.onselectstart = e => e.preventDefault();  // sürüklerken metin/görsel seçimi (mavi) başlamasın
+  c.onpointerenter = e => { if (e.pointerType === "mouse") c.classList.add("live"); };
+  c.onpointerdown = e => {
+    if (e.button) return;
+    getSelection().removeAllRanges(); c.setPointerCapture(e.pointerId);
+    spin.drag = { x: e.clientX, y: e.clientY, t: performance.now() }; spin.w = [0, 0, 0]; spin.reset = false;
+    c.classList.add("live", "drag");
+  };
+  c.onpointermove = e => {
+    const r = c.getBoundingClientRect(), g = spin.drag, cl = v => Math.max(0, Math.min(1, v)) * 100;
+    c.style.setProperty("--mx", `${cl((e.clientX - r.left) / r.width)}%`); c.style.setProperty("--my", `${cl((e.clientY - r.top) / r.height)}%`);
+    if (!g) return;
+    // Trackball: sağa çekince dikey eksende, aşağı çekince yatay eksende döner
+    const now = performance.now(), dts = Math.max((now - g.t) / 1000, .008), d = [(g.y - e.clientY) * .8, (e.clientX - g.x) * .8, 0];
+    spinRotate(d);
+    spin.w = spin.w.map((x, i) => x * .6 + d[i] / dts * .4);
+    const sp = Math.hypot(...spin.w); if (sp > 1800) spin.w = spin.w.map(x => x * 1800 / sp);
+    g.x = e.clientX; g.y = e.clientY; g.t = now;
+  };
+  c.onpointerup = c.onpointercancel = e => {
+    if (!spin.drag) return;
+    if (performance.now() - spin.drag.t > 80) spin.w = [0, 0, 0];  // bırakmadan önce durduysa savurma yok; eski ekseninde seyir hızına döner
+    spin.drag = null; c.classList.remove("drag");
+    if (e.pointerType !== "mouse") c.classList.remove("live");
+  };
+  c.onpointerleave = () => { if (!spin.drag) c.classList.remove("live"); };
+  c.ondblclick = () => { spin.reset = true; };
+  if (!spin.raf) { spin.t = performance.now(); spin.raf = requestAnimationFrame(spinTick); }
+}
+
+/* ================= SVG zaman grafiği / Time chart ================= */
+function timeChart(box, series, hlines, fmtX) {
+  const svg = box.querySelector("svg"), tip = box.querySelector(".tip");
+  const W = svg.clientWidth || 600, H = 280, m = { l: 68, r: 12, t: 10, b: 26 };
+  const all = series.flatMap(s => s.pts);
+  if (!all.length) { svg.innerHTML = `<text x="12" y="30" fill="var(--muted)" font-size="12">${T("noData")}</text>`; return; }
+  let x0 = Math.min(...all.map(p => p.x)), x1 = Math.max(...all.map(p => p.x));
+  if (x0 === x1) { x0 -= 600e3; x1 += 600e3; }
+  const ys = [...all.map(p => p.y), ...hlines.filter(h => h.y > 0).map(h => h.y)];
+  let y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const pad = (y1 - y0) * 0.08 || y1 * 0.05; y0 -= pad; y1 += pad;
+  const X = x => m.l + (x - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = y => m.t + (1 - (y - y0) / (y1 - y0)) * (H - m.t - m.b);
+  let g = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = y0 + (y1 - y0) * i / 4, y = Y(v);
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="var(--grid)"/>`;
+    g += `<text x="${m.l - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmt(v)}</text>`;
+  }
+  for (let i = 0; i <= 4; i++) {
+    const v = x0 + (x1 - x0) * i / 4;
+    g += `<text x="${X(v)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}" font-size="11" fill="var(--muted)">${fmtX(new Date(v))}</text>`;
+  }
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--axis)"/>`;
+  for (const h of hlines) if (h.y > 0) {
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${h.color}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+    g += `<text x="${W - m.r - 4}" y="${Y(h.y) - 5}" text-anchor="end" font-size="11" fill="var(--ink-2)">${h.name} ${fmt(h.y)}</text>`;
+  }
+  for (const s of series) {
+    if (s.kind === "line" && s.pts.length === 1) {
+      g += `<circle cx="${X(s.pts[0].x)}" cy="${Y(s.pts[0].y)}" r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>`;
+    } else if (s.kind === "line" && s.pts.length) {
+      g += `<polyline points="${s.pts.map(p => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    } else {
+      g += s.pts.map(p => `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${p.dim ? 3 : 4}" fill="${s.color}" fill-opacity="${p.dim ? .3 : .95}" stroke="var(--surface)" stroke-width="1"/>`).join("");
+    }
+  }
+  g += `<line class="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--axis)" visibility="hidden"/><circle class="xd" r="5" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>`;
+  g += `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent" class="hit"/>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+  const xh = svg.querySelector(".xh"), xd = svg.querySelector(".xd"), hit = svg.querySelector(".hit");
+  const flat = series.flatMap(s => s.pts.map(p => ({ ...p, s })));
+  hit.onmousemove = e => {
+    const r = svg.getBoundingClientRect(), mx = (e.clientX - r.left) * W / r.width, my = (e.clientY - r.top) * H / r.height;
+    let best = null, bd = Infinity;
+    for (const p of flat) { const d = Math.hypot(X(p.x) - mx, (Y(p.y) - my) * 0.35); if (d < bd) { bd = d; best = p; } }
+    if (!best) return;
+    const px = X(best.x), py = Y(best.y);
+    xh.setAttribute("x1", px); xh.setAttribute("x2", px); xh.setAttribute("visibility", "visible");
+    xd.setAttribute("cx", px); xd.setAttribute("cy", py); xd.setAttribute("visibility", "visible");
+    tip.innerHTML = `<div class="mut">${fmtX(new Date(best.x), true)}</div><div><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${best.s.color};margin-right:5px"></i>${best.s.name}${best.label ? " · " + best.label : ""}: <b>${fmt(best.y)}</b></div>`;
+    tip.style.display = "block";
+    tip.style.left = Math.min(px * r.width / W + 12, r.width - tip.offsetWidth - 4) + "px";
+    tip.style.top = Math.max(0, py * r.height / H - 40) + "px";
+  };
+  hit.onmouseleave = () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); xd.setAttribute("visibility", "hidden"); };
+}
+
+const fDay = (d, long) => d.toLocaleDateString(L(), long ? { day: "numeric", month: "long" } : { day: "numeric", month: "short" });
+const fTime = (d, long) => long ? d.toLocaleString(L(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+  : d.toLocaleString(L(), { hour: "2-digit", minute: "2-digit" });
+const facts = rows => rows.map(([k, v]) => `<div><div class="k">${k}</div><div>${v}</div></div>`).join("");
+
+/* ================= Oyuncu detayı / Player detail ================= */
+// Kart açılınca EA Web App'ten canlı fiyat: kaynak modu açıksa öncelikli bir arama istenir
+let eaTimer = null, eaAsking = null;
+function eaLiveHtml(e, state) {
+  const head = `<div class="k">${T("ea_live")}</div>`;
+  if (state === "asking") return head + `<div class="v mut">…</div><div class="s">${T("ea_asking")}</div>`;
+  // son bilinen sonuç gösterilir; yeni soru sorulamadıysa nedeni yanına yazılır
+  const note = state && state !== "recent" ? ` · ${T("ea_" + state)}` : "";
+  if (e) return head + (e.min_buy_now
+    ? `<div class="v good">${fmt(e.min_buy_now)}</div><div class="s">${e.found != null ? T("ea_found")(e.found, e.full_page) + " · " : ""}${ago(e.at)}${note}</div>`
+    : `<div class="v">–</div><div class="s">${T("ea_none")(fmt(e.max_buy))} · ${ago(e.at)}${note}</div>`);
+  return head + `<div class="v mut">–</div><div class="s">${T("ea_" + (state || "nocheck"))}</div>`;
+}
+async function eaLive(id, m) {
+  clearInterval(eaTimer); eaAsking = null;
+  const box = () => $("#eaLive");
+  if (!srcEnabled || !box()) return;
+  let r;
+  try { r = await (await fetch(`/api/source/check/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).json(); } catch { return; }
+  if (selected !== id || !box()) return;
+  if (!r.queued) { box().innerHTML = eaLiveHtml(r.check || m.ea_check, r.why); return; }
+  eaAsking = id;
+  box().innerHTML = eaLiveHtml(null, "asking");
+  const t0 = Date.now(), before = m.ea_check ? m.ea_check.at : "";
+  eaTimer = setInterval(async () => {
+    if (selected !== id || Date.now() - t0 > 130000) {
+      clearInterval(eaTimer); eaAsking = null;
+      if (selected === id && box()) box().innerHTML = eaLiveHtml(null, "timeout");
+      return;
+    }
+    try {
+      const d = await (await fetch(`/api/player/${id}`)).json(), e = d.metrics && d.metrics.ea_check;
+      if (e && e.at > before) { clearInterval(eaTimer); eaAsking = null; if (selected === id) openDetail(id, false); }
+    } catch {}
+  }, 3000);
+}
+// Kartın verisi hangi kaynaktan, ne zaman alındı
+function freshBlock(m) {
+  const row = (name, at, what, f) => `<tr><td class="l"><b>${name}</b></td><td class="l">${at ? freshTag(f, (Date.now() - new Date(at)) / 60000).replace("</span>", ` ${lang === "en" ? "ago" : "önce"}</span>`) : `<span class="mut">–</span>`}</td><td class="s">${what}</td></tr>`;
+  const age = at => at ? (Date.now() - new Date(at)) / 60000 : null;
+  const fOf = a => a == null ? "yok" : a <= 15 ? "taze" : a <= 45 ? "normal" : "bayat";
+  const e = m.ea_check;
+  const ea = e ? row(T("fr_ea"), e.at, esc(e.min_buy_now ? T("fr_ea_hit")(fmt(e.min_buy_now), fmt(e.max_buy)) : T("fr_ea_empty")(fmt(e.max_buy), T("via_" + e.via))), fOf(age(e.at)))
+    : row(T("fr_ea"), null, srcEnabled ? T("fr_ea_none") : T("fr_ea_off"));
+  return `<div class="fresh"><h3><span>${T("fr_title")}</span>${freshTag(m.freshness, m.data_age_min)}</h3><table><tbody>
+    ${row(T("fr_api"), m.fetched_at, T("fr_api_h") + (m.refresh_min ? "; " + T("fr_every")(Math.round(m.refresh_min)) : ""), m.freshness)}
+    ${row(T("fr_price"), m.price_updated_at, esc(T("fr_price_h")(fmt(m.current))), fOf(age(m.price_updated_at)))}
+    ${row(T("fr_sale"), m.last_sale_at, m.spark && m.spark.length ? esc(T("fr_sale_h")(fmt(m.spark[m.spark.length - 1]))) : "", fOf(age(m.last_sale_at)))}
+    ${row(T("fr_scan"), lastScanAt, T("fr_scan_h"), fOf(age(lastScanAt)))}
+    ${ea}
+  </tbody></table></div>`;
+}
+function reasonText(r) {
+  switch (r.code) {
+    case "drop": return T("r_drop")(pct(r.have), pct(r.need));
+    case "profit": return T("r_profit")(sfmt(r.have), fmt(r.need));
+    case "roi": return T("r_roi")(pct(r.have), pct(r.need));
+    case "flag": return T("flag_" + r.flag);
+    case "three_missing": return T("r_three_missing");
+    case "three": return T("r_three")(T("ck_" + r.which), pct(r.have), pct(r.need));
+    case "range": return T("r_range");
+    default: return r.code;
+  }
+}
+async function openDetail(id, scroll) {
+  selected = id;
+  if (scroll) openDrawer("detailDrawer");
+  document.querySelectorAll("#tbl tbody tr").forEach(tr => tr.classList.toggle("sel", +tr.dataset.id === id));
+  const d = await (await fetch(`/api/player/${id}`)).json();
+  if (selected !== id || !d.player) return;  // bu arada kapatıldı ya da başka kart açıldı
+  const p = d.player, m = d.metrics || {}, N = d.window, rule = ruleText(d.rule_obj);
+  const el = $("#detail"), keepScroll = el.scrollTop;
+  const profitCls = m.profit >= cfg.min_profit ? "good" : m.profit < 0 ? "bad" : "";
+  const calc = m.ref == null ? `<div class="calc mut">${esc(T("notEnough")(rule, m.sales_count ?? 0, m.min_needed ?? "?"))}</div>` : `
+    <div class="calc">
+      ${T("calcBasis")(fmt(m.ref), m.listing_ref ? fmt(m.listing_ref) : null, cfg.listing_hours, m.listing_points)}<br>
+      ${m.medians ? T("calcV2")(Object.fromEntries(Object.entries(m.medians).map(([k, v]) => [k, fmt(v)])), m.outliers, m.density_ticks) + "<br>" : ""}
+      ${T("calc")(fmt(m.sell_at), T("basis_" + m.sell_basis), cfg.ea_tax_pct, fmt(m.net_sell), fmt(m.buy), `<b class="${profitCls}">${sfmt(m.profit)}</b>`, pct(m.roi))}<br>
+      ${T("calc2")(fmt(m.ref * (1 - cfg.min_drop_pct / 100)), fmt(m.net_sell - cfg.min_profit))}
+      &nbsp;→&nbsp; <b>${T("targetIs")} ${m.target > 0 ? fmt(m.target) : T("tooCheap")}</b>
+    </div>
+    <table class="listings three"><thead><tr><th class="l">${T("three")} · ${T("th_price")}</th><th>${T("th_sell")}</th><th>${T("th_profit")}</th></tr></thead><tbody>
+      ${["next", "avg", "sales"].map(k => { const c = (m.checks || {})[k]; return `<tr><td class="l">${T("ck_" + k)}</td>` + (c
+        ? `<td>${fmt(c.sell)}</td><td class="${c.profit > 0 ? "good" : "bad"}"><b>${sfmt(c.profit)}</b> <span class="mut">(${pct(c.pct)})</span></td>`
+        : `<td class="mut" colspan="2">${T("unknown")}</td>`) + "</tr>"; }).join("")}
+    </tbody></table>
+    ${(m.reasons || []).length ? `<div class="why"><b>${T("why")}</b><ul>${m.reasons.map(r => `<li>${esc(reasonText(r))}</li>`).join("")}</ul></div>` : ""}`;
+  el.innerHTML = `
+    <div class="hero sig-${m.signal || ""}">
+      <div class="fcard"><div class="aura"></div><div class="floaty"><div class="spin"><img src="${esc(p.image_url)}" alt="" draggable="false"><img class="back" src="${esc(p.image_url)}" alt="" aria-hidden="true" draggable="false"><div class="wm" aria-hidden="true">FT</div><div class="shine"></div></div></div></div>
+      <div class="hinfo">
+        <h2>${esc(p.name)} <span class="mut">${p.overall ?? ""} ${esc(p.position)}</span></h2>
+        <div class="meta">${p.card_type ? `<span class="tag">${typeName(p.card_type)}</span>` : ""}${esc(p.rarity)} · ${esc(p.club)} · ${esc(p.league)} · ${esc(p.nation)}</div>
+        <div class="sigrow">${m.signal ? badge(m.signal) : ""}${m.signal ? flagTags(m) : ""} <a href="${esc(p.url)}" target="_blank" rel="noopener">${T("openFutgg")}</a></div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">${T("c_buy")}</div><div class="v">${fmt(m.buy)}</div><div class="s">${T("k_data")}: ${ago(m.fetched_at)}</div></div>
+          <div class="kpi"><div class="k">${T("c_sell")}</div><div class="v">${fmt(m.sell_at)}</div><div class="s">${m.sell_basis ? T("basis_" + m.sell_basis) : "&nbsp;"}</div></div>
+          <div class="kpi"><div class="k">${T("c_profit")}</div><div class="v ${profitCls}">${sfmt(m.profit)}</div><div class="s">${pct(m.roi)}</div></div>
+          <div class="kpi"><div class="k">${T("c_target")}</div><div class="v">${m.target != null && m.target <= 0 ? "–" : fmt(m.target)}</div><div class="s">${m.drop != null ? T("c_drop") + " " + pct(m.drop) : "&nbsp;"}</div></div>
+          <div class="kpi"><div class="k">${T("k_be")}</div><div class="v">${fmt(m.break_even)}</div><div class="s">${T("k_be_h")}</div></div>
+          <div class="kpi" id="eaLive">${eaAsking === id ? eaLiveHtml(null, "asking") : eaLiveHtml(m.ea_check, srcEnabled ? null : "off")}</div>
+        </div>
+      </div>
+    </div>
+    <div class="chart" id="c1"><h3>${T("ch_sales")}</h3>
+      <div class="legend"><span><i style="background:var(--s2);border-radius:50%"></i>${esc(T("lg_ref_sales")(rule, N))}</span><span><i style="background:var(--s2);opacity:.3;border-radius:50%"></i>${T("lg_older")}</span><span><i style="background:var(--s1)"></i>${T("lg_now")}</span><span><i class="dash" style="border-color:var(--axis)"></i>${T("lg_ref")}</span><span><i class="dash" style="border-color:var(--good)"></i>${T("lg_target")}</span></div>
+      <svg role="img" aria-label="${esc(T("ch_sales"))}"></svg><div class="tip"></div></div>
+    ${calc}
+    <div class="facts">
+      ${facts([[T("k_buy"), fmt(m.buy)], [T("k_be"), `${fmt(m.break_even)} <span class="mut">(${T("k_be_h")})</span>`],
+        [T("k_trend"), m.trend == null ? "–" : (m.trend > 0 ? "+" : "") + pct(m.trend)], [T("k_s24"), m.sales_24h ?? "–"],
+        [T("k_lowest"), fmt(m.lowest_live_bin) + ` <span class="mut">(${T("listings_n")(m.live_count ?? 0)})</span>`],
+        [T("k_window"), mins(m.window_min)], [T("k_last"), m.last_sale_age_min == null ? "–" : T("ago")(mins(m.last_sale_age_min))],
+        [T("k_mom"), m.momentum24 == null ? "–" : num(m.momentum24, 2) + "%"],
+        [T("k_all"), `${fmt(m.min_price)} – ${fmt(m.max_price)}`], [T("k_data"), ago(m.fetched_at)]])}
+    </div>
+    ${freshBlock(m)}
+    <p class="mut" style="font-size:12px;margin:18px 0 0">${T("infoOnly")}</p>
+    <div class="dgrid">
+      <div>
+        <div class="chart" id="c2"><h3>${T("ch_hist")(d.history.length)}</h3>
+          <div class="legend"><span><i style="background:var(--s1)"></i>${T("lg_daily")}</span><span><i class="dash" style="border-color:var(--s2)"></i>${T("lg_nowLine")}</span></div>
+          <svg role="img" aria-label="${esc(T("ch_hist")(d.history.length))}"></svg><div class="tip"></div></div>
+        <div class="facts">
+          ${facts([[T("k_hmin"), fmt(m.hist_min)], [T("k_hmax"), fmt(m.hist_max)], [T("k_havg"), fmt(m.hist_avg)],
+            [T("k_vsavg"), m.vs_hist_avg == null ? "–" : (m.vs_hist_avg > 0 ? "+" : "") + pct(m.vs_hist_avg)],
+            [T("k_pos"), m.hist_pos == null ? "–" : `${Math.round(m.hist_pos * 100)}% <span class="mut">${T("posHint")}</span>`]])}
+        </div>
+      </div>
+      <div>
+        <div class="chart" id="c3"><h3>${T("ch_live")}</h3>
+          <div class="legend"><span><i style="background:var(--s1)"></i>${T("lg_live")}</span></div>
+          <svg role="img" aria-label="${esc(T("ch_live"))}"></svg><div class="tip"></div></div>
+        <div class="facts">
+          ${facts([[T("k_live"), m.live_count ?? "–"], [T("k_live1h"), m.live_change_1h == null ? "–" : (m.live_change_1h > 0 ? "+" : "") + m.live_change_1h],
+            [T("k_floor"), m.live_floor_count ?? "–"], [T("k_lmed"), fmt(m.live_median_bin)]])}
+        </div>
+        ${d.listings.length ? `<table class="listings"><thead><tr><th>${T("l_bin")}</th><th>${T("l_start")}</th><th>${T("l_end")}</th></tr></thead><tbody>
+          ${d.listings.slice(0, 10).map(l => `<tr><td><b>${fmt(l.buy_now)}</b></td><td>${fmt(l.starting_bid)}</td><td class="mut">${l.end_date ? (new Date(l.end_date) < Date.now() ? T("ended") : T("left")(mins((new Date(l.end_date) - Date.now()) / 60000))) : "–"}</td></tr>`).join("")}
+        </tbody></table><div class="mut" style="font-size:12px;margin-top:4px">${T("l_note")(Math.min(10, d.listings.length), ago(d.listings[0].fetched_at))}</div>` : ""}
+      </div>
+    </div>`;
+  const cut = d.sales.length - N;
+  timeChart($("#c1"), [
+    { name: T("s_now"), color: "var(--s1)", kind: "line", pts: d.snapshots.filter(s => s.current_price).map(s => ({ x: +new Date(s.fetched_at), y: s.current_price })) },
+    { name: T("s_sale"), color: "var(--s2)", kind: "dots", pts: d.sales.map((s, i) => ({ x: +new Date(s.sold_date), y: s.sold_price, dim: i < cut, label: s.is_bid ? T("s_bid") : T("s_bin") })) },
+  ], [{ name: T("s_ref"), y: m.ref, color: "var(--axis)" }, { name: T("s_target"), y: m.target, color: "var(--good)" }], fTime);
+  timeChart($("#c2"), [{ name: T("s_daily"), color: "var(--s1)", kind: "line",
+    pts: d.history.map(h => ({ x: +new Date(h.date), y: h.price })) }],
+    [{ name: T("s_nowShort"), y: m.buy, color: "var(--s2)" }], fDay);
+  timeChart($("#c3"), [{ name: T("s_live"), color: "var(--s1)", kind: "line",
+    pts: d.supply.filter(s => s.live_count != null).map(s => ({ x: +new Date(s.fetched_at), y: s.live_count })) }], [], fTime);
+  if (scroll) eaLive(id, m);
+  el.classList.toggle("enter", !!scroll);
+  el.scrollTop = scroll ? 0 : keepScroll;
+  bindTilt();
+}
+
+/* ================= Ayar kaydı / Save settings ================= */
+function formBody() {
+  const f = $("#cfgForm"), body = Object.fromEntries(new FormData(f));
+  f.querySelectorAll("input[data-money]").forEach(i => body[i.name] = parseMoney(i.value));
+  body.reference_rules = readRules();
+  f.querySelectorAll("input[type=checkbox][name]").forEach(i => body[i.name] = i.checked);
+  return body;
+}
+const cfgMsg = (text, cls) => { $("#cfgMsg").textContent = text; $("#cfgMsg").className = "msg " + (cls || ""); };
+
+// Hazır ayarlar: sadece fırsat eşiklerini doldurur, kaydetmez
+const PRESETS = {
+  careful: { min_drop_pct: 10, min_profit: 5000, min_profit_pct: 8, all_three_pct: 5, risk_filter: true, label: "pre_careful" },
+  balanced: { min_drop_pct: 7, min_profit: 3000, min_profit_pct: 5, all_three_pct: 0, risk_filter: true, label: "pre_balanced" },
+  aggressive: { min_drop_pct: 5, min_profit: 2000, min_profit_pct: 3, all_three_pct: 0, risk_filter: false, label: "pre_aggr" },
+};
+document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => {
+  const { label, ...vals } = PRESETS[b.dataset.preset], f = $("#cfgForm");
+  for (const [k, v] of Object.entries(vals)) f.elements[k].value = String(v);
+  f.querySelectorAll("input[data-money]").forEach(formatMoneyInput);
+  formDirty = true;
+  cfgMsg(T("presetFilled")(T(label)));
+});
+
+$("#estimateBtn").onclick = async () => {
+  const body = formBody();
+  if (!body.price_min || !body.price_max) return cfgMsg(T("needMinMax"), "bad");
+  cfgMsg(T("estimating"));
+  try {
+    const r = await fetch("/api/estimate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) return cfgMsg(T("error") + j.error, "bad");
+    cfgMsg(j.snapshots ? T("est")(j.found, j.sellable, num(j.per_day, 0), num(j.span_hours, 1)) : T("estNone"));
+  } catch (e) { cfgMsg(T("error") + e, "bad"); }
+};
+
+$("#cfgForm").onsubmit = async e => {
+  e.preventDefault();
+  const body = formBody();
+  if (!body.price_min || !body.price_max) {
+    $("#cfgMsg").textContent = T("needMinMax"); $("#cfgMsg").className = "msg bad"; return;
+  }
+  if (body.ea_source === "true" && !body.ea_source_ack) return cfgMsg(T("needAck"), "bad");
+  const r = await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  $("#cfgMsg").textContent = r.ok ? T("saved") : T("error") + j.error;
+  $("#cfgMsg").className = "msg " + (r.ok ? "good" : "bad");
+  if (r.ok) { formDirty = false; fillForm(j, true); load(); pollSource(); }
+};
+
+/* ================= Toplayıcı durumu / Collector status ================= */
+async function pollCollector() {
+  let s;
+  try { s = await (await fetch("/api/collector")).json(); } catch { return; }
+  const phase = s.phase ? T("ph_" + s.phase) : "";
+  const dot = !s.alive ? "" : s.phase === "engel" || s.phase === "ayar hatası" ? "warn" : "on";
+  const prog = s.alive && s.phase === "toplama" && s.progress ? ` ${s.progress}` : "";
+  const last = (s.last_round_end ? ` · ${T("lastRound")(ago(s.last_round_end), num(+s.last_round_min, 1))}` : "")
+    + (s.last_scan ? ` · ${T("lastScan")(ago(s.last_scan))}` : "");
+  lastScanAt = s.last_scan;
+  const waiting = s.alive && (s.phase === "engel" || s.phase === "bekliyor") && s.wait_until;
+  const canWake = waiting && s.phase === "bekliyor";  // engel beklemesi kesilemez: erken denemek süreyi uzatıyor
+  const left = waiting ? Math.max(0, (new Date(s.wait_until) - Date.now()) / 60000) : null;
+  const leftTxt = waiting ? ` (${T("left")(left < 1 ? T("lt1") : Math.ceil(left) + " " + T("min"))})` : "";
+  $("#collStatus").innerHTML = `<span class="dot ${dot}"></span>${T("coll")}: ${s.alive ? esc(phase) + prog + leftTxt : T("notRunning")}${last}`;
+  $("#collStatus").title = s.message || "";
+  $("#collectBtn").hidden = !!s.alive;
+  $("#wakeBtn").hidden = !canWake;
+}
+/* ================= EA kaynak modu durumu / EA source status ================= */
+let srcEnabled = false;
+async function pollSource() {
+  let s;
+  try { const r = await fetch("/api/source"); if (!r.ok) return; s = await r.json(); } catch { return; }
+  srcEnabled = s.enabled;
+  const pill = $("#srcStatus"), a = s.account, live = a && s.connected;
+  pill.hidden = !s.enabled;
+  $("#acctPill").hidden = !live;
+  if (live) $("#acctPill").innerHTML = `<span>${esc(a.club || a.persona)}</span><b class="coin">${fmt(a.coins)}</b><span class="mut">${T("acct_coins")}</span>`;
+  const acctBox = !a ? "" : `<div class="acctbox">
+      <span><span class="k">${T("acct_persona")}</span><b>${esc(a.persona) || "–"}</b></span>
+      <span><span class="k">${T("acct_club")}</span><b>${esc(a.club) || "–"}</b></span>
+      <span><span class="k">${T("acct_platform")}</span><b>${esc((a.platform || "–").toUpperCase())}</b></span>
+      <span><span class="k">Coin</span><b class="good">${fmt(a.coins)}</b></span>
+      <span><span class="k">${T("acct_trade")}</span><b class="${a.trade_access ? "" : "bad"}">${T(a.trade_access ? "acct_yes" : "acct_no")}</b></span>
+      ${a.unopened_packs ? `<span><span class="k">${T("acct_packs")}</span><b>${a.unopened_packs}</b></span>` : ""}
+      <span class="mut">${T("acct_seen")(ago(a.at))}</span></div>`
+    + (a.platform_mismatch ? `<div class="bad" style="margin-bottom:8px"><b>${esc(T("acct_mismatch")(a.platform.toUpperCase(), cfg ? cfg.platform.toUpperCase() : ""))}</b></div>` : "");
+  const state = s.paused_until ? ["warn", T("src_paused")(s.pause_reason || "")] : !s.connected ? ["", T("src_wait")]
+    : !(s.ready && s.logged_in) ? ["warn", T("src_login")] : ["on", s.online > 1 ? T("src_multi")(s.online, s.hour) : T("src_on")(s.hour, s.hour_max)];
+  renderCollectors(s);
+  pill.innerHTML = `<span class="dot ${state[0]}"></span>${T("src")}: ${esc(state[1])}`;
+  const res = r => r.ok == null ? `<span class="mut">${T("src_pending")}</span>` : !r.ok ? `<span class="bad">${esc(r.kind)}</span>`
+    : r.found ? `<b class="good">${T("src_found")(r.found, fmt(r.min_buy_now))}</b>` : `<span class="mut">${T("src_empty")}</span>`;
+  $("#srcBox").innerHTML = acctBox + (!s.enabled ? "" : `<b>${T("src")}: ${esc(state[1])}</b> · ${T("src_day")(s.day, s.day_max)}`
+    + (s.plan && (s.plan.sweeps || s.plan.singles) ? ` ${T("src_plan")(s.plan.sweeps, s.plan.singles, s.plan.checked_1h, s.plan.cards)}` : "")
+    + (s.paused_until ? ` <button type="button" class="mini" id="srcResume" title="${esc(T("src_resumeTip"))}">${T("src_resume")}</button>` : "")
+    + (s.recent.length ? `<table><thead><tr><th class="l">${T("src_recent")}</th><th class="l">${T("src_card")}</th><th>${T("src_max")}</th><th class="l">${T("src_res")}</th><th class="l">${T("src_why")}</th><th class="l">${T("src_who")}</th></tr></thead><tbody>${s.recent.map(r =>
+      `<tr><td class="l mut">${ago(r.at)}</td><td class="l">${r.sweep ? `<span class="tag">${T("src_sweep")}</span>` : ""}${esc(r.name)}</td><td>${fmt(r.max_buy)}</td><td class="l">${res(r)}</td><td class="l mut">${esc(r.reason)}</td><td class="l mut">${esc(r.collector)}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="mut">${T("src_none")}</div>`));
+  const rb = $("#srcResume");
+  if (rb) rb.onclick = async () => { await fetch("/api/source/resume", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); pollSource(); };
+}
+
+// Toplayıcılar: arkadaşlara anahtar verme, durumlarını görme
+let colMsg = "";
+function renderCollectors(s) {
+  const box = $("#colBox");
+  if (document.activeElement && document.activeElement.id === "colName") return;  // yazarken üzerine yazma
+  if (!s.enabled) { box.innerHTML = ""; return; }
+  const st = c => !c.enabled ? ["", T("col_disabled")] : !c.connected ? ["", T("col_offline")] : c.paused_until ? ["warn", T("col_paused")(c.pause_reason || "")]
+    : !c.ack ? ["warn", T("col_noack")] : !(c.ready && c.logged_in) ? ["warn", T("src_login")]
+    : c.account && c.account.platform_mismatch ? ["warn", T("col_mismatch")] : ["on", T("col_on")];
+  box.innerHTML = `<b>${T("col_title")}</b><div class="mut" style="margin:2px 0 6px">${T("col_h")}</div>
+    <table><thead><tr><th class="l">${T("col_name")}</th><th class="l">${T("col_state")}</th><th class="l">${T("col_acct")}</th><th>${T("col_rate")}</th><th class="l">${T("col_key")}</th><th></th></tr></thead><tbody>
+    ${s.collectors.map(c => { const [dot, txt] = st(c), a = c.account; return `<tr>
+      <td class="l"><b>${esc(c.name)}</b>${c.local ? ` <span class="mut">(${T("col_owner")})</span>` : ""}</td>
+      <td class="l"><span class="fr"><i style="background:${dot === "on" ? "var(--good)" : dot === "warn" ? "var(--warn)" : "var(--muted)"}"></i>${esc(txt)}</span></td>
+      <td class="l">${a ? `${esc(a.club || a.persona)} · <b>${fmt(a.coins)}</b> coin · ${esc((a.platform || "").toUpperCase())}` : `<span class="mut">–</span>`}</td>
+      <td>${c.hour} / ${c.day}</td>
+      <td class="l">${c.local ? `<span class="mut">–</span>` : `<code>${esc(c.key.slice(0, 6))}…</code> <button type="button" class="mini" data-ckey="${esc(c.key)}">${T("col_copy")}</button>`}</td>
+      <td class="l">${c.paused_until ? `<button type="button" class="mini" data-cres="${esc(c.key)}">${T("col_resume")}</button> ` : ""}${c.local ? "" : `<button type="button" class="mini" data-ctog="${esc(c.key)}" data-on="${c.enabled ? 1 : 0}">${T(c.enabled ? "col_disable" : "col_enable")}</button> <button type="button" class="mini" data-cdel="${esc(c.key)}" data-n="${esc(c.name)}">${T("col_delete")}</button>`}</td></tr>`; }).join("")}
+    </tbody></table>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><input id="colName" maxlength="30" placeholder="${esc(T("col_ph"))}" style="max-width:220px"><button type="button" class="mini" id="colAdd">${T("col_add")}</button><span class="msg" id="colMsg">${esc(colMsg)}</span></div>`;
+  const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  $("#colAdd").onclick = async () => {
+    const name = $("#colName").value.trim(); if (!name) return;
+    const r = await post("/api/source/collectors", { name }), j = await r.json();
+    colMsg = r.ok ? T("col_new")(j.name, j.key) : T("error") + j.error;
+    $("#colName").value = ""; $("#colName").blur(); pollSource();
+  };
+  box.querySelectorAll("[data-ckey]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.ckey); b.textContent = T("col_copied"); } catch { prompt(T("col_key"), b.dataset.ckey); } });
+  box.querySelectorAll("[data-ctog]").forEach(b => b.onclick = async () => { await post("/api/source/collectors/" + b.dataset.ctog, { enabled: b.dataset.on !== "1" }); pollSource(); });
+  box.querySelectorAll("[data-cres]").forEach(b => b.onclick = async () => { await post("/api/source/collectors/" + b.dataset.cres, { resume: true }); pollSource(); });
+  box.querySelectorAll("[data-cdel]").forEach(b => b.onclick = async () => { if (!confirm(T("col_confirm")(b.dataset.n))) return; await post("/api/source/collectors/" + b.dataset.cdel, { delete: true }); colMsg = ""; pollSource(); });
+}
+
+$("#wakeBtn").onclick = async () => {
+  $("#wakeBtn").disabled = true;
+  await fetch("/api/collector/wake", { method: "POST" });
+  setTimeout(() => { $("#wakeBtn").disabled = false; pollCollector(); }, 3000);
+};
+$("#collectBtn").onclick = async () => {
+  $("#collectBtn").disabled = true;
+  await fetch("/api/collector/start", { method: "POST" });
+  setTimeout(() => { $("#collectBtn").disabled = false; pollCollector(); }, 4000);
+};
+
+applyStatic();
+buildRuleRows();
+$("#lastCollect").textContent = T("loading");
+syncFilterUI();
+$("#densBtn").textContent = T(compact ? "dens_c" : "dens_r");
+$("#tbl tbody").innerHTML = Array.from({ length: 8 }, () => `<tr class="skel"><td colspan="12"><span></span></td></tr>`).join("");
+let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => selected && openDetail(selected, false), 200); });
+/* ================= Alarmlar / Alerts ================= */
+let lastScanAt = null, seenAlert = null, soundedAlert = null;
+
+/* ---- Ses: fırsat = tek bip, ilan hatası = üç hızlı nota ---- */
+let soundOn = true, actx = null;
+try { soundOn = localStorage.getItem("sound") !== "off"; } catch {}
+const TONES = { firsat: [[740, 0, 0.28]], hata: [[1320, 0, 0.09], [1320, 0.13, 0.09], [1760, 0.26, 0.2]] };
+function playTone(kind) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const t0 = actx.currentTime;
+    for (const [freq, at, len] of TONES[kind] || TONES.firsat) {
+      const osc = actx.createOscillator(), gain = actx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t0 + at);
+      gain.gain.linearRampToValueAtTime(0.2, t0 + at + 0.015);
+      gain.gain.linearRampToValueAtTime(0.0001, t0 + at + len);
+      osc.connect(gain); gain.connect(actx.destination);
+      osc.start(t0 + at); osc.stop(t0 + at + len + 0.03);
+    }
+  } catch {}
+}
+function soundLabel() { $("#soundBtn").textContent = T(soundOn ? "soundOn" : "soundOff"); }
+$("#soundBtn").onclick = () => {
+  soundOn = !soundOn;
+  try { localStorage.setItem("sound", soundOn ? "on" : "off"); } catch {}
+  soundLabel(); playTone("firsat");
+};
+soundLabel();
+
+async function markAlert(id, body) {
+  const r = await fetch(`/api/alerts/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) { try { alert(T("error") + (await r.json()).error); } catch {} }
+  loadAlerts(); loadProfits();
+}
+function alertActions(a) {
+  const btn = (act, label) => `<button class="mini" data-act="${act}" data-aid="${a.id}">${T(label)}</button>`;
+  if (a.status === "got") return `<span class="good">${T("st_got")}</span> ${btn("undo", "a_undo")}`;
+  if (a.status === "gone") return `<span class="mut">${T("st_gone")}</span> ${btn("undo", "a_undo")}`;
+  if (a.status === "sold") return `<span class="good">${T("st_sold")} ${sfmt(a.real_profit)}</span>`;
+  return btn("got", "a_got") + " " + btn("gone", "a_gone");
+}
+async function loadAlerts() {
+  let rows;
+  try { rows = await (await fetch("/api/alerts")).json(); } catch { return; }
+  $("#alertsEmpty").hidden = !!rows.length;
+  $("#cntAlerts").textContent = rows.length || "";
+  if (!rows.length) { $("#alertsTbl tbody").innerHTML = ""; $("#alertsSub").textContent = ""; return; }
+  const newest = Math.max(...rows.map(a => a.id));
+  if (soundedAlert != null && newest > soundedAlert)
+  { playTone(rows.some(a => a.id > soundedAlert && a.kind === "hata") ? "hata" : "firsat"); if (tab !== "alerts") $("#cntAlerts").classList.add("new"); }
+  soundedAlert = newest;
+  $("#alertsSub").textContent = T("alertsSub")(rows.length, ago(lastScanAt));
+  $("#alertsTbl tbody").innerHTML = rows.map(a => `
+    <tr data-id="${a.ea_id}" class="${seenAlert != null && a.id > seenAlert ? "fresh" : ""}">
+      <td class="l ${seenAlert != null && a.id > seenAlert ? "new" : ""}">${ago(a.created_at)}</td>
+      <td class="l">${a.kind === "hata" ? badge("ILAN_HATASI") + " " : ""}<b>${esc(a.name)}</b> <span class="mut">${a.overall ?? ""} · ${a.card_type ? typeName(a.card_type) : ""} · ${esc(a.rarity)}</span></td>
+      <td>${T("a_buy")} <b>${fmt(a.buy)}</b></td>
+      <td>${T("a_sell")} ${fmt(a.sell_at)}+ <span class="mut">· ${T("a_be")} ${fmt(a.break_even)}</span></td>
+      <td class="good"><b>${sfmt(a.profit)}</b> <span class="mut">(${pct(a.roi)})</span></td>
+      <td class="mut">−${pct(a.drop_pct, 0)}</td>
+      <td class="l"><span class="badge ${a.verified ? "b-FIRSAT" : "b-YAKIN"}">${a.verified ? "✓ " + T("verified") : "? " + T("unverified")}</span></td>
+      <td class="l">${alertActions(a)}</td>
+    </tr>`).join("");
+  document.querySelectorAll("#alertsTbl tr[data-id]").forEach(tr => tr.onclick = () => openDetail(+tr.dataset.id, true));
+  document.querySelectorAll("#alertsTbl [data-act]").forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    markAlert(+b.dataset.aid, { status: b.dataset.act === "undo" ? null : b.dataset.act });
+  });
+  if (seenAlert == null) seenAlert = newest;
+}
+/* ================= Kâr takibi / Profit tracking ================= */
+async function loadProfits() {
+  let p;
+  try { const r = await fetch("/api/profits"); if (!r.ok) return; p = await r.json(); } catch { return; }
+  const t = p.totals;
+  $("#profitsSub").textContent = t.all.count ? sfmt(t.all.profit) : "";
+  if (document.activeElement && document.activeElement.matches("#profitsBody input")) return;  // yazarken üzerine yazma
+  const tile = (k, x) => `<div class="tile"><div class="k">${T(k)}</div><div class="v ${x.profit > 0 ? "good" : x.profit < 0 ? "bad" : ""}">${x.count ? sfmt(x.profit) : "–"}</div><div class="h">${T("p_flips")(x.count)}</div></div>`;
+  const off = Math.round(-new Date().getTimezoneOffset() / 60);
+  const hours = Array.from({ length: 24 }, (_, h) => p.by_hour_utc[((h - off) % 24 + 24) % 24]), hmax = Math.max(1, ...hours);
+  const who = r => `<b>${esc(r.name)}</b> <span class="mut">${r.overall ?? ""} · ${esc(r.rarity)}</span>`;
+  $("#profitsBody").innerHTML = `
+    <div class="tiles" style="margin:0">${tile("p_day", t.day)}${tile("p_week", t.week)}${tile("p_month", t.month)}${tile("p_all", t.all)}
+      <div class="tile"><div class="k">${T("p_hit")}</div><div class="v">${p.hit_rate == null ? "–" : pct(p.hit_rate, 0)}</div><div class="h">${T("p_hit_h")(p.got, p.got + p.gone)}</div></div></div>
+    ${!p.waiting.length && !p.sold.length ? `<p class="mut">${T("p_empty")}</p>` : ""}
+    ${p.waiting.length ? `<h3>${T("p_waiting")}</h3><div class="tbl-wrap"><table><thead><tr><th class="l">${T("p_card")}</th><th>${T("p_paid")}</th><th>${T("k_be")}</th><th class="l">${T("p_soldfor")}</th><th></th></tr></thead><tbody>
+      ${p.waiting.map(r => `<tr style="cursor:default"><td class="l">${who(r)} <span class="mut">· ${ago(r.created_at)}</span></td><td>${fmt(r.paid)}</td><td>${fmt(r.break_even)}</td>
+        <td class="l"><input data-sold="${r.id}" inputmode="numeric" autocomplete="off" placeholder="${esc(T("p_enter"))}"></td>
+        <td class="l"><button class="mini" data-kept="${r.id}">${T("p_kept")}</button></td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${p.sold.length ? `<h3>${T("p_sold")}</h3><div class="tbl-wrap"><table><thead><tr><th class="l">${T("p_card")}</th><th>${T("p_paid")}</th><th>${T("p_soldfor")}</th><th>${T("p_real")}</th><th class="l">${T("p_when")}</th><th></th></tr></thead><tbody>
+      ${p.sold.map(r => `<tr style="cursor:default"><td class="l">${who(r)}</td><td>${fmt(r.paid)}</td><td>${fmt(r.sold_price)}</td>
+        <td class="${r.real_profit >= 0 ? "good" : "bad"}"><b>${sfmt(r.real_profit)}</b></td><td class="l mut">${ago(r.sold_at)}</td>
+        <td class="l"><button class="mini" data-unsold="${r.id}">${T("a_undo")}</button></td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${p.alerts ? `<h3>${T("p_hours")}</h3><div class="hours">${hours.map((n, h) => `<div title="${String(h).padStart(2, "0")}:00 · ${n}" style="height:${n / hmax * 100}%"></div>`).join("")}</div>
+      <div class="hours-x"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>` : ""}`;
+  document.querySelectorAll("#profitsBody [data-sold]").forEach(inp => inp.onkeydown = e => {
+    if (e.key !== "Enter") return;
+    const v = parseCoins(inp.value);
+    if (!v) { inp.classList.add("bad"); return; }
+    inp.blur();
+    markAlert(+inp.dataset.sold, { status: "sold", sold_price: v });
+  });
+  document.querySelectorAll("#profitsBody [data-kept]").forEach(b => b.onclick = () => markAlert(+b.dataset.kept, { status: null }));
+  document.querySelectorAll("#profitsBody [data-unsold]").forEach(b => b.onclick = () => markAlert(+b.dataset.unsold, { status: "got" }));
+}
+
+$("#testNotify").onclick = async () => {
+  const r = await fetch("/api/notify/test", { method: "POST" });
+  const j = await r.json();
+  $("#cfgMsg").textContent = r.ok ? T("testSent")(j.sent) : T("error") + j.error;
+  $("#cfgMsg").className = "msg " + (r.ok ? "good" : "bad");
+};
+
+load(); pollCollector(); loadAlerts(); loadProfits(); pollSource();
+setInterval(pollSource, 10 * 1000);
+setInterval(loadAlerts, 15 * 1000);
+setInterval(loadProfits, 60 * 1000);
+setInterval(load, 60 * 1000);
+setInterval(pollCollector, 10 * 1000);
+</script>
+</body>
+</html>

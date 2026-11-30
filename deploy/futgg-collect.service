@@ -1,0 +1,18 @@
+# Sürekli toplayıcı (Linux sunucu, systemd).
+# Kurulum: README -> "Sunucuda çalıştırma". User ve WorkingDirectory'yi kendi sunucuna göre düzenle.
+[Unit]
+Description=futgg-tracker toplayici
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=futgg
+WorkingDirectory=/opt/futgg-tracker
+Environment=PYTHONIOENCODING=utf-8
+ExecStart=/usr/bin/python3 collect.py --loop
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

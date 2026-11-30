@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>FUT Tracker - kaynak modu ayarları</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; max-width: 560px; margin: 32px auto; padding: 0 16px; color: #111; }
+  h1 { font-size: 18px; } label { display: block; margin: 14px 0 4px; font-weight: 600; }
+  input { width: 100%; padding: 7px 10px; border: 1px solid #bbb; border-radius: 8px; font: inherit; box-sizing: border-box; }
+  button { margin-top: 16px; padding: 8px 16px; border: 0; border-radius: 8px; background: #2a78d6; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .warn { background: #fff4e0; border: 1px solid #f0c060; border-radius: 10px; padding: 10px 14px; }
+  .h { color: #666; font-size: 12px; } #msg { margin-left: 10px; }
+  label.ck { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; } label.ck input { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+</style>
+</head>
+<body>
+  <h1>FUT Tracker - EA kaynak modu</h1>
+  <p class="warn"><b>Uyarı:</b> Bu eklenti EA Web App'te otomatik pazar araması yapar. EA bunu yasaklar; hesabın pazar yasağı alabilir, coin'lerin silinebilir ya da hesabın kapatılabilir. Risk tamamen sana aittir. Mod, tracker dashboard'unda <b>Ayarlar → EA Web App kaynağı</b> bölümünden onay kutusu işaretlenip açılmadıkça hiçbir arama yapmaz.</p>
+  <label for="serverUrl">Tracker sunucusunun adresi</label>
+  <input id="serverUrl" placeholder="http://127.0.0.1:8765">
+  <div class="h">Dashboard'u açtığın adres. Aynı bilgisayardaysa değiştirme.</div>
+  <label for="collectorKey">Toplayıcı anahtarı</label>
+  <input id="collectorKey" autocomplete="off" spellcheck="false" placeholder="arkadaşından aldıysan buraya yapıştır">
+  <div class="h">Başkasının tracker'ına toplayıcı olarak bağlanıyorsan o sana bir anahtar verir. Anahtar varsa kullanıcı adı ve şifre gerekmez. Kendi tracker'ınsa boş bırak.</div>
+  <label class="ck"><input id="ack" type="checkbox"> <span>Ağlamayacağım: EA hesabım banlanabilir, coin'lerim silinebilir. Riski biliyorum ve kabul ediyorum.</span></label>
+  <div class="h">Anahtarla bağlanıyorsan bu kutu işaretlenmeden arama yapılmaz. Hesap adın, kulübün, platformun ve coin'in tracker sahibine görünür.</div>
+  <label for="user">Kullanıcı adı</label>
+  <input id="user" placeholder="futgg">
+  <label for="password">Şifre</label>
+  <input id="password" type="password" autocomplete="off">
+  <div class="h">Sadece sunucu şifreli çalışıyorsa (FUTGG_PASSWORD). Bu bilgisayarda saklanır.</div>
+  <button id="save">Kaydet ve bağlantıyı dene</button><span id="msg"></span>
+  <p class="h">Kullanım: EA Web App'i aç ve giriş yap. Sekme görünür kalmalı (Chrome gizli sekmeleri yavaşlatır). Sağ altta küçük bir durum kutusu görünür.</p>
+  <script src="options.js"></script>
+</body>
+</html>

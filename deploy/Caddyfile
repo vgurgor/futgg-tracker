@@ -1,0 +1,8 @@
+# Bulut sunucuda dashboard'un önüne HTTPS (Caddy). Sertifikayı Caddy kendisi alır.
+# 1) Alan adının A kaydını sunucunun IP'sine yönlendir.
+# 2) tracker.example.com yerine kendi alan adını yaz, dosyayı /etc/caddy/Caddyfile olarak kaydet.
+# 3) Dashboard 127.0.0.1'de kalır (FUTGG_HOST verme); dışarıya sadece Caddy açılır.
+#    /etc/futgg-tracker.env içinde FUTGG_PASSWORD mutlaka olsun.
+tracker.example.com {
+	reverse_proxy 127.0.0.1:8765
+}

@@ -1,0 +1,13 @@
+# Çalışma verisi: veritabanı, loglar, tarayıcı profili (çerez/oturum içerir)
+data/
+
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Yerel araç dosyaları
+.claude/
+CLAUDE.md

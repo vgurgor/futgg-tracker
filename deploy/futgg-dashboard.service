@@ -1,0 +1,20 @@
+# Dashboard (Linux sunucu, systemd).
+# Şifre /etc/futgg-tracker.env dosyasında tutulur (izin: 600):
+#   FUTGG_PASSWORD=guclu-bir-sifre
+#   FUTGG_HOST=0.0.0.0        # sadece ters vekil (nginx/caddy) arkasındaysa 127.0.0.1 bırak
+[Unit]
+Description=futgg-tracker dashboard
+After=network-online.target
+
+[Service]
+Type=simple
+User=futgg
+WorkingDirectory=/opt/futgg-tracker
+Environment=PYTHONIOENCODING=utf-8
+EnvironmentFile=-/etc/futgg-tracker.env
+ExecStart=/usr/bin/python3 server.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
